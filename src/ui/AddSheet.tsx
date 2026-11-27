@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { CURRENCIES, eachText, fmt, liveFormat, parseAmt, shares, type Pid } from '../money'
+import { decOf as decCur, eachText, fmt, liveFormat, parseAmt, shares, type Pid } from '../money'
+import { t, tj } from '../i18n'
 import { createSoloGroup, findGroup, getState, person, saveExpense, uid, type Group } from '../model'
 import { Ic, Ln, Receipt, SheetTop, fit } from './bits'
 import { amountOf, check, newDraft, newTmp, toExpense, type Draft } from './draft'
@@ -12,7 +13,7 @@ export function openAdd(gid: string | null) {
   openSheet({ type: 'add', draft, step: 1 })
 }
 
-const decOf = (g: Group) => CURRENCIES[g.cur].dec
+const decOf = (g: Group) => decCur(g.cur)
 
 /** Small amount field. Module-level so it keeps focus while the sheet re-renders. */
 function MoneyIn({ value, onSet, label, g }: { value: string; onSet: (v: string) => void; label: string; g: Group }) {
@@ -35,16 +36,18 @@ export function AddSheet({ init, step: step0 }: { init: Draft; step: 1 | 2 }) {
     const e = toExpense(d, g)
     let snap: string, gid: string
     if (d.gid === null) {
-      const name = d.desc.trim() || 'Split'
+      const name = d.desc.trim() || t('Split')
       gid = g.id
       snap = createSoloGroup({ ...g, name }, e)
     } else {
       gid = d.gid
-      snap = saveExpense(gid, e, !!d.editId)
+      const r = saveExpense(gid, e, !!d.editId)
+      if (r === null) { closeSheet(); showToast(t('This expense was deleted on another phone.')); return }
+      snap = r
     }
     closeSheet()
     go({ tab: 'groups', gid })
-    showToast(d.editId ? `Saved ${e.desc}` : `Added ${e.desc}`, snap)
+    showToast(t(d.editId ? 'Saved {desc}' : 'Added {desc}', { desc: e.desc }), snap)
   }
 
   return step === 1 ? <Step1 d={d} g={g} up={up} setD={setD} next={() => T && setStep(2)} />
@@ -59,7 +62,7 @@ function AmountInput({ value, onChange, g, autoFocus }: { value: string; onChang
   }, [])
   useLayoutEffect(() => fit(ref.current), [value])
   return <input ref={ref} class="amt-in fit" data-max="56" data-min="28" inputmode={decOf(g) ? 'decimal' : 'numeric'} autocomplete="off" placeholder="0"
-    aria-label={`Amount in ${g.cur}`} value={value} onInput={e => { const v = liveFormat(e.currentTarget.value, g.cur); e.currentTarget.value = v; onChange(v) }} />
+    aria-label={t('Amount in {cur}', { cur: g.cur })} value={value} onInput={e => { const v = liveFormat(e.currentTarget.value, g.cur); e.currentTarget.value = v; onChange(v) }} />
 }
 
 function Step1({ d, g, up, setD, next }: { d: Draft; g: Group; up: (o: Partial<Draft>) => void; setD: (f: (d: Draft) => Draft) => void; next: () => void }) {
@@ -67,7 +70,7 @@ function Step1({ d, g, up, setD, next }: { d: Draft; g: Group; up: (o: Partial<D
   const T = amountOf(d, g.cur)
   const descRef = useRef<HTMLInputElement>(null)
   const showDest = d.home && s.groups.length > 0
-  const sugg = [...new Set(g.expenses.map(e => e.desc.split(' ')[0]).concat(['Dinner', 'Groceries', 'Taxi', 'Drinks']))].slice(0, 6)
+  const sugg = [...new Set(g.expenses.map(e => e.desc.split(' ')[0]).concat([t('Dinner'), t('Groceries'), t('Taxi'), t('Drinks')]))].slice(0, 6)
   function dest(id: string) {
     setD(x => {
       const keep = { amtStr: x.amtStr, desc: x.desc, home: true }
@@ -77,16 +80,16 @@ function Step1({ d, g, up, setD, next }: { d: Draft; g: Group; up: (o: Partial<D
   }
   return (
     <>
-      <SheetTop left={<button class="tl" onClick={closeSheet}>Cancel</button>} center={d.editId ? 'Edit expense' : 'New expense'} right={<span class="step">1 of 2</span>}>
+      <SheetTop left={<button class="tl" onClick={closeSheet}>{t('Cancel')}</button>} center={d.editId ? t('Edit expense') : t('New expense')} right={<span class="step">{t('1 of 2')}</span>}>
         <div class="amtrow"><span class="cur-chip">{g.cur}</span>
           <AmountInput value={d.amtStr} g={g} autoFocus={!d.editId} onChange={v => up({ amtStr: v })} /></div>
         <form style={{ padding: '10px 20px 0', display: 'flex', flexDirection: 'column', gap: 12 }} onSubmit={e => { e.preventDefault(); next() }}>
-          <input ref={descRef} class="desc-in" placeholder="What was it? Dinner, taxi, groceries…" aria-label="What was it" value={d.desc}
+          <input ref={descRef} class="desc-in" placeholder={t('What was it? Dinner, taxi, groceries…')} aria-label={t('What was it')} value={d.desc}
             onInput={e => up({ desc: e.currentTarget.value })} enterkeyhint="next" />
           {showDest ? <>
-            <div class="lbl" style={{ marginTop: 6, marginBottom: -4 }}>Where does it go?</div>
+            <div class="lbl" style={{ marginTop: 6, marginBottom: -4 }}>{t('Where does it go?')}</div>
             <div class="meta" style={{ flexWrap: 'nowrap', overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -20px', padding: '0 20px' }}>
-              {[{ id: 'tmp', name: 'On its own' }, ...s.groups].map(x => {
+              {[{ id: 'tmp', name: t('On its own') }, ...s.groups].map(x => {
                 const on = x.id === 'tmp' ? d.gid === null : d.gid === x.id
                 return <button type="button" class={`mchip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => dest(x.id)}>{x.id === 'tmp' && <Ic n="plus" />}{x.name}</button>
               })}
@@ -94,13 +97,13 @@ function Step1({ d, g, up, setD, next }: { d: Draft; g: Group; up: (o: Partial<D
             : <div class="meta" style={{ flexWrap: 'nowrap', overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -20px', padding: '0 20px' }}>
               {sugg.map(t => <button type="button" class="mchip" onClick={() => { up({ desc: t }); if (T) next(); }}>{t}</button>)}
             </div>}
-          <button class="btn pri" type="submit" style={{ width: '100%', height: 50, fontSize: 16 }} disabled={!T}>Next: who paid and who’s in</button>
+          <button class="btn pri" type="submit" style={{ width: '100%', height: 50, fontSize: 16 }} disabled={!T}>{t('Next: who paid and who’s in')}</button>
         </form>
       </SheetTop>
       <div class="sheet-scroll" style={{ marginTop: -20 }}>
         <p class="hint" style={{ padding: '4px 4px 0' }}>{d.gid === null
-          ? 'On its own: next you add who was there, by name. It shows up in your list like a small group, and you can add more to it later.'
-          : `In ${g.name}. You paid and everyone’s in, unless you change it on the next step.`}</p>
+          ? t('On its own: next you add who was there, by name. It shows up in your list like a small group, and you can add more to it later.')
+          : t('In {name}. You paid and everyone’s in, unless you change it on the next step.', { name: g.name })}</p>
       </div>
     </>
   )
@@ -108,10 +111,10 @@ function Step1({ d, g, up, setD, next }: { d: Draft; g: Group; up: (o: Partial<D
 
 function Step2({ d, g, up, back, save, err }: { d: Draft; g: Group; up: (o: Partial<Draft>) => void; back: () => void; save: () => void; err: string | null }) {
   const cur = g.cur, me = g.me, T = amountOf(d, cur)
-  const who = (pid: Pid) => (pid === me ? 'You' : person(g, pid).name)
+  const who = (pid: Pid) => (pid === me ? t('You') : person(g, pid).name)
   const toggle = (arr: Pid[], p: Pid) => (arr.includes(p) ? arr.filter(k => k !== p) : g.people.map(x => x.id).filter(k => k === p || arr.includes(k)))
   const sumStr = (m: Record<string, string>, ids?: Pid[]) => Object.entries(m).filter(([k]) => !ids || ids.includes(k)).reduce((a, [, v]) => a + parseAmt(v, cur), 0)
-  const stat = (p: number) => p === T ? <span class="ok">Adds up to {fmt(T, cur)}</span> : p < T ? <><b>{fmt(T - p, cur)}</b> left</> : <span class="bad">{fmt(p - T, cur)} too much</span>
+  const stat = (p: number) => p === T ? <span class="ok">{t('Adds up to {amt}', { amt: fmt(T, cur) })}</span> : p < T ? tj('{amt} left', { amt: <b>{fmt(T - p, cur)}</b> }) : <span class="bad">{t('{amt} too much', { amt: fmt(p - T, cur) })}</span>
 
   // people editing, only for a new expense "on its own"
   const [name, setName] = useState('')
@@ -136,39 +139,39 @@ function Step2({ d, g, up, back, save, err }: { d: Draft; g: Group; up: (o: Part
 
   return (
     <>
-      <SheetTop pb={36} left={<button class="tl" onClick={back}><Ic n="back" />Back</button>}
-        center={<span style={{ display: 'flex', gap: 5, justifyContent: 'center' }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.desc || 'Expense'}</span><span>· {fmt(T, cur)}</span></span>}
-        right={<span class="step">2 of 2</span>} />
+      <SheetTop pb={36} left={<button class="tl" onClick={back}><Ic n="back" />{t('Back')}</button>}
+        center={<span style={{ display: 'flex', gap: 5, justifyContent: 'center' }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.desc || t('Expense')}</span><span>· {fmt(T, cur)}</span></span>}
+        right={<span class="step">{t('2 of 2')}</span>} />
       <div class="sheet-scroll">
         {d.gid === null && (
           <div class="card blk">
-            <div class="blk-h"><span class="lbl">Who was there</span><span class="hint">No invites needed</span></div>
+            <div class="blk-h"><span class="lbl">{t('Who was there')}</span><span class="hint">{t('No invites needed')}</span></div>
             <div class="chips">{g.people.map(p => p.id === me
-              ? <span class="chip">You</span>
-              : <button class="chip" onClick={() => rmPerson(p.id)} aria-label={`Remove ${p.name}`}>{p.name}<Ic n="x" /></button>)}</div>
+              ? <span class="chip">{t('You')}</span>
+              : <button class="chip" onClick={() => rmPerson(p.id)} aria-label={t('Remove {name}', { name: p.name })}>{p.name}<Ic n="x" /></button>)}</div>
             <form class="prow" onSubmit={e => { e.preventDefault(); addPerson(name); setName('') }}>
-              <input class="txtin" placeholder="Type a name" value={name} onInput={e => setName(e.currentTarget.value)} enterkeyhint="done" aria-label="Add a name" />
-              <button class="btn" type="submit" style={{ height: 44 }}>Add</button></form>
+              <input class="txtin" placeholder={t('Type a name')} value={name} onInput={e => setName(e.currentTarget.value)} enterkeyhint="done" aria-label={t('Add a name')} />
+              <button class="btn" type="submit" style={{ height: 44 }}>{t('Add')}</button></form>
             {known.length > 0 && <div class="chips">{known.map(k => <button class="chip sug" onClick={() => addPerson(k)}><Ic n="plus" />{k}</button>)}</div>}
           </div>
         )}
 
-        <div class="card blk"><div class="lbl">Who paid</div>
+        <div class="card blk"><div class="lbl">{t('Who paid')}</div>
           {d.payMode === 'one' ? <>
             <div class="chips">{g.people.map(p => <button class={`chip ${p.id === d.payer ? 'sel' : 'off'}`} aria-pressed={p.id === d.payer} onClick={() => up({ payer: p.id })}>{who(p.id)}</button>)}</div>
-            <button class="link" onClick={() => up({ payMode: 'many', paidStr: { [d.payer]: d.amtStr } })}><Ic n="plus" />More than one person paid</button>
+            <button class="link" onClick={() => up({ payMode: 'many', paidStr: { [d.payer]: d.amtStr } })}><Ic n="plus" />{t('More than one person paid')}</button>
           </> : <>
             {g.people.map(p => <div class="prow"><span class="nm"><span class={`av ${p.id === me ? 'me' : ''}`}>{p.name[0]}</span>{who(p.id)}</span>
-              <MoneyIn g={g} value={d.paidStr[p.id] || ''} label={`${p.name} paid`} onSet={v => up({ paidStr: { ...d.paidStr, [p.id]: v } })} /></div>)}
+              <MoneyIn g={g} value={d.paidStr[p.id] || ''} label={t('{name} paid', { name: p.name })} onSet={v => up({ paidStr: { ...d.paidStr, [p.id]: v } })} /></div>)}
             <div class="blk-h"><span class="hint">{stat(sumStr(d.paidStr))}</span>
-              <button class="link" onClick={() => { const top = Object.entries(d.paidStr).sort((a, b) => parseAmt(b[1], cur) - parseAmt(a[1], cur))[0]; up({ payMode: 'one', payer: top ? top[0] : me }) }}>One person paid</button></div>
+              <button class="link" onClick={() => { const top = Object.entries(d.paidStr).sort((a, b) => parseAmt(b[1], cur) - parseAmt(a[1], cur))[0]; up({ payMode: 'one', payer: top ? top[0] : me }) }}>{t('One person paid')}</button></div>
           </>}
         </div>
 
-        <div class="card blk"><div class="lbl">Who’s in</div>
+        <div class="card blk"><div class="lbl">{t('Who’s in')}</div>
           <div class="chips">{g.people.map(p => { const on = d.inIds.includes(p.id); return <button class={`chip ${on ? '' : 'off out'}`} aria-pressed={on} onClick={() => up({ inIds: toggle(d.inIds, p.id) })}>{who(p.id)}</button> })}</div>
-          <div class="seg" role="group" aria-label="How to split">
-            {([['equal', 'Equally'], ['amounts', 'Amounts'], ['items', 'By item']] as const).map(([k, l]) =>
+          <div class="seg" role="group" aria-label={t('How to split')}>
+            {([['equal', t('Equally')], ['amounts', t('Amounts')], ['items', t('By item')]] as const).map(([k, l]) =>
               <button class={d.mode === k ? 'on' : ''} aria-pressed={d.mode === k} onClick={() => {
                 const o: Partial<Draft> = { mode: k }
                 if (k === 'amounts' && !Object.values(d.partStr).some(Boolean)) {
@@ -180,66 +183,66 @@ function Step2({ d, g, up, back, save, err }: { d: Draft; g: Group; up: (o: Part
                 up(o)
               }}>{l}</button>)}
           </div>
-          {d.mode === 'equal' && <p class="hint">{n ? <>Split equally between {n === g.people.length ? 'everyone' : n}: <b>{eachText(T, d.inIds, cur)}</b>.</> : 'Tap names to include people.'}</p>}
+          {d.mode === 'equal' && <p class="hint">{n ? tj(n === g.people.length ? 'Split equally between everyone: {each}.' : 'Split equally between {n}: {each}.', { n, each: <b>{eachText(T, d.inIds, cur)}</b> }) : t('Tap names to include people.')}</p>}
           {d.mode === 'amounts' && <>
             {d.inIds.map(k => <div class="prow"><span class="nm"><span class={`av ${k === me ? 'me' : ''}`}>{person(g, k).name[0]}</span>{who(k)}</span>
               <span class="pc">{T > 0 && parseAmt(d.partStr[k] || '', cur) ? Math.round(parseAmt(d.partStr[k], cur) / T * 100) + '%' : ''}</span>
-              <MoneyIn g={g} value={d.partStr[k] || ''} label={`${person(g, k).name}'s part`} onSet={v => up({ partStr: { ...d.partStr, [k]: v } })} /></div>)}
+              <MoneyIn g={g} value={d.partStr[k] || ''} label={t('{name}’s part', { name: person(g, k).name })} onSet={v => up({ partStr: { ...d.partStr, [k]: v } })} /></div>)}
             <p class="hint">{stat(parts)}</p></>}
           {d.mode === 'items' && <>
-            <p class="hint">Add what only some people had. Everything else is split between everyone in.</p>
+            <p class="hint">{t('Add what only some people had. Everything else is split between everyone in.')}</p>
             {d.items.map(it => {
               const setIt = (o: Partial<typeof it>) => up({ items: d.items.map(x => (x.id === it.id ? { ...x, ...o } : x)) })
               return (
                 <div class="item" key={it.id}>
                   <div class="prow">
-                    <input class="txtin" placeholder="Item, e.g. Wine" value={it.name} aria-label="Item name" onInput={e => setIt({ name: e.currentTarget.value })} />
-                    <MoneyIn g={g} value={it.amtStr} label="Item amount" onSet={v => setIt({ amtStr: v })} />
-                    <button class="x" aria-label="Remove item" onClick={() => up({ items: d.items.filter(x => x.id !== it.id) })}><Ic n="x" /></button>
+                    <input class="txtin" placeholder={t('Item, e.g. Wine')} value={it.name} aria-label={t('Item name')} onInput={e => setIt({ name: e.currentTarget.value })} />
+                    <MoneyIn g={g} value={it.amtStr} label={t('Item amount')} onSet={v => setIt({ amtStr: v })} />
+                    <button class="x" aria-label={t('Remove item')} onClick={() => up({ items: d.items.filter(x => x.id !== it.id) })}><Ic n="x" /></button>
                   </div>
                   <div class="chips">{g.people.map(p => { const on = it.in.includes(p.id); return <button class={`chip ${on ? '' : 'off out'}`} aria-pressed={on} onClick={() => setIt({ in: on ? it.in.filter(k => k !== p.id) : [...it.in, p.id] })}>{who(p.id)}</button> })}</div>
                 </div>
               )
             })}
-            <button class="link" onClick={() => up({ items: [...d.items, { id: uid(), name: '', amtStr: '', in: [] }] })}><Ic n="plus" />Add an item</button>
-            <p class="hint">{rest < 0 ? <span class="bad">Items are {fmt(-rest, cur)} over the total</span>
-              : <>The rest, <b>{fmt(rest, cur)}</b>, is split between {n === g.people.length ? 'everyone' : n}{n && rest ? `: ${eachText(rest, d.inIds, cur)}` : ''}.</>}</p>
+            <button class="link" onClick={() => up({ items: [...d.items, { id: uid(), name: '', amtStr: '', in: [] }] })}><Ic n="plus" />{t('Add an item')}</button>
+            <p class="hint">{rest < 0 ? <span class="bad">{t('Items are {amt} over the total', { amt: fmt(-rest, cur) })}</span>
+              : tj(n === g.people.length ? 'The rest, {rest}, is split between everyone{each}.' : 'The rest, {rest}, is split between {n}{each}.', { rest: <b>{fmt(rest, cur)}</b>, n, each: n && rest ? `: ${eachText(rest, d.inIds, cur)}` : '' })}</p>
           </>}
         </div>
 
         <Slip d={d} g={g} err={err} />
       </div>
-      <div class="sheet-foot"><button class="btn pri cta" disabled={!!err} onClick={save}>{err ?? (d.editId ? 'Save changes' : 'Add ' + fmt(T, cur))}</button></div>
+      <div class="sheet-foot"><button class="btn pri cta" disabled={!!err} onClick={save}>{err ?? (d.editId ? t('Save changes') : t('Add {amt}', { amt: fmt(T, cur) }))}</button></div>
     </>
   )
 }
 
 function Slip({ d, g, err }: { d: Draft; g: Group; err: string | null }) {
   const cur = g.cur, me = g.me, e = toExpense(d, g), sh = shares(e, cur)
-  const who = (k: Pid) => (k === me ? 'You' : person(g, k).name)
-  const names = (ids: Pid[]) => (ids.length === g.people.length ? 'everyone' : ids.map(who).join(', '))
+  const who = (k: Pid) => (k === me ? t('You') : person(g, k).name)
+  const names = (ids: Pid[]) => (ids.length === g.people.length ? t('everyone') : ids.map(who).join(', '))
   const F = (v: number) => fmt(v, cur, { sym: false })
   const payers = Object.keys(e.paid).filter(k => e.paid[k])
   const myPaid = e.paid[me] || 0, myPart = sh[me] || 0, net = myPaid - myPart
   let how = null
   if (e.split.mode === 'items') {
     const used = e.split.items.reduce((a, i) => a + i.amt, 0)
-    how = <><div class="hd"><span>How it splits</span><span /></div>
-      {e.split.items.map(it => <Ln cls="mut" k={`${it.name || 'Item'} · ${names(it.in)}`} v={F(it.amt)} />)}
-      {e.amount - used > 0 && <Ln cls="mut" k={`The rest · ${names(e.split.in)}`} v={F(e.amount - used)} />}</>
+    how = <><div class="hd"><span>{t('How it splits')}</span><span /></div>
+      {e.split.items.map(it => <Ln cls="mut" k={`${it.name || t('Item')} · ${names(it.in)}`} v={F(it.amt)} />)}
+      {e.amount - used > 0 && <Ln cls="mut" k={`${t('The rest')} · ${names(e.split.in)}`} v={F(e.amount - used)} />}</>
   }
   return (
     <Receipt>
       {how}
-      <div class="hd"><span>Each person’s part</span><span>{cur}</span></div>
+      <div class="hd"><span>{t('Each person’s part')}</span><span>{cur}</span></div>
       {g.people.map(p => sh[p.id] ? <Ln cls={p.id === me ? 'me' : ''} k={who(p.id)} v={F(sh[p.id])} />
-        : <div class="ln mut"><span class="k">{who(p.id)}</span><span class="dots" style={{ opacity: .4 }} /><span class="m">not in</span></div>)}
-      <div class="hd"><span>Paid</span><span /></div>
-      {payers.length ? payers.map(k => <Ln cls={k === me ? 'me' : ''} k={who(k)} v={F(e.paid[k])} />) : <div class="ln mut"><span class="k">No one yet</span></div>}
+        : <div class="ln mut"><span class="k">{who(p.id)}</span><span class="dots" style={{ opacity: .4 }} /><span class="m">{t('not in')}</span></div>)}
+      <div class="hd"><span>{t('Paid')}</span><span /></div>
+      {payers.length ? payers.map(k => <Ln cls={k === me ? 'me' : ''} k={who(k)} v={F(e.paid[k])} />) : <div class="ln mut"><span class="k">{t('No one yet')}</span></div>}
       {err ? <div class="ln tot warn"><span class="k">{err}</span></div> : <>
         <div class="rule2" />
-        <Ln cls="tot" k={net > 0 ? 'You’ll be owed' : net < 0 ? 'You’ll owe' : 'Nothing changes for you'} v={fmt(net, cur, { sign: true, sym: false })} vcls={net > 0 ? 'pos' : net < 0 ? 'neg' : ''} />
-        {(net || myPart) ? <div class="foot">You paid {fmt(myPaid, cur)}, your part is {fmt(myPart, cur)}.</div> : null}
+        <Ln cls="tot" k={net > 0 ? t('You’ll be owed') : net < 0 ? t('You’ll owe') : t('Nothing changes for you')} v={fmt(net, cur, { sign: true, sym: false })} vcls={net > 0 ? 'pos' : net < 0 ? 'neg' : ''} />
+        {(net || myPart) ? <div class="foot">{t('You paid {paid}, your part is {part}.', { paid: fmt(myPaid, cur), part: fmt(myPart, cur) })}</div> : null}
       </>}
     </Receipt>
   )

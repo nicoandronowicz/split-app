@@ -11,11 +11,21 @@ export const CURRENCIES = {
 export type Cur = keyof typeof CURRENCIES
 export const CUR_LIST = Object.keys(CURRENCIES) as Cur[]
 
-const NF: Record<number, Intl.NumberFormat> = {
-  0: new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }),
-  2: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-}
+/** Number style follows the app language: en → 1,234.56 · es → 1.234,56 */
+export type NumStyle = 'en' | 'es'
+let style: NumStyle = 'en'
+const mk = (loc: string) => ({
+  0: new Intl.NumberFormat(loc, { maximumFractionDigits: 0, useGrouping: 'always' } as Intl.NumberFormatOptions),
+  2: new Intl.NumberFormat(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' } as Intl.NumberFormatOptions),
+} as Record<number, Intl.NumberFormat>)
+const FORMATS = { en: mk('en-US'), es: mk('es-AR') }
+let NF = FORMATS.en
+export function setNumStyle(s: NumStyle) { style = s; NF = FORMATS[s] }
+export const decSep = () => (style === 'es' ? ',' : '.')
+const grpSep = () => (style === 'es' ? '.' : ',')
 const dec = (cur: Cur) => CURRENCIES[cur]?.dec ?? 2
+/** Decimals shown for a currency; unknown codes fall back to 2 instead of crashing. */
+export const decOf = dec
 
 /** Smallest amount we split into, in cents: 1 cent, or 1 whole unit for no-decimal currencies. */
 export const unit = (cur: Cur) => (dec(cur) === 0 ? 100 : 1)
@@ -31,7 +41,7 @@ export function fmt(c: Cents, cur: Cur, o: { sign?: boolean; sym?: boolean } = {
 /** For charts: full number under 10K, K under a million, M from a million up. */
 export function shortAmt(c: Cents): string {
   const a = Math.abs(c) / 100
-  if (a >= 999_500) return (a >= 1e7 ? Math.round(a / 1e5) / 10 : Math.round(a / 1e4) / 100) + 'M'
+  if (a >= 999_500) return String(a >= 1e7 ? Math.round(a / 1e5) / 10 : Math.round(a / 1e4) / 100).replace('.', decSep()) + 'M'
   if (a >= 1e4) return Math.round(a / 1e3) + 'K'
   return NF[0].format(Math.round(a))
 }
@@ -39,12 +49,13 @@ export const shortSigned = (c: Cents) => (c > 0 ? '+' : c < 0 ? MINUS : '') + sh
 
 /** Integer and decimal parts for big hero numbers. */
 export function heroParts(c: Cents, cur: Cur): { int: string; dec: string } {
-  const [i, f] = NF[dec(cur)].format(Math.abs(c) / 100).split('.')
+  const [i, f] = NF[dec(cur)].format(Math.abs(c) / 100).split(decSep())
   return { int: i, dec: f ?? '' }
 }
 
 export function parseAmt(str: string, cur: Cur): Cents {
-  const v = parseFloat(String(str).replace(/[^\d.]/g, ''))
+  const d = decSep()
+  const v = parseFloat(String(str).split(grpSep()).join('').replace(d, '.').replace(/[^\d.]/g, ''))
   if (!isFinite(v)) return 0
   const u = unit(cur)
   return Math.round((v * 100) / u) * u
@@ -52,15 +63,21 @@ export function parseAmt(str: string, cur: Cur): Cents {
 
 /** Keeps typing natural: digits, one dot (if the currency has decimals), thousands commas. */
 export function liveFormat(value: string, cur: Cur): string {
-  let raw = value.replace(/[^\d.]/g, '')
-  if (dec(cur) === 0) raw = raw.replace(/\./g, '')
-  const dot = raw.indexOf('.')
-  let ip = dot < 0 ? raw : raw.slice(0, dot)
-  const fp = dot < 0 ? null : raw.slice(dot + 1).replace(/\./g, '').slice(0, 2)
+  const d = decSep(), g = grpSep()
+  // Some keyboards always type "." as the decimal key. A dot followed by 0–2 digits at the end
+  // can't be one of our thousands marks (those are always followed by 3 digits), so treat it as decimal.
+  let v = value
+  if (d === ',' && !v.includes(',')) v = v.replace(/\.(\d{0,2})$/, ',$1')
+  v = v.split(g).join('')
+  let raw = v.replace(new RegExp(`[^\\d\\${d}]`, 'g'), '')
+  if (dec(cur) === 0) raw = raw.split(d).join('')
+  const at = raw.indexOf(d)
+  let ip = at < 0 ? raw : raw.slice(0, at)
+  const fp = at < 0 ? null : raw.slice(at + 1).split(d).join('').slice(0, 2)
   ip = ip.replace(/^0+(?=\d)/, '').slice(0, 11)
-  return ip.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (fp !== null ? '.' + fp : '')
+  return ip.replace(/\B(?=(\d{3})+(?!\d))/g, g) + (fp !== null ? d + fp : '')
 }
-export const inputVal = (c: Cents | undefined, cur: Cur) => (c ? fmt(c, cur, { sym: false }).replace(/\.00$/, '') : '')
+export const inputVal = (c: Cents | undefined, cur: Cur) => (c ? fmt(c, cur, { sym: false }).replace(new RegExp(`\\${decSep()}00$`), '') : '')
 
 /** Even split. Leftover units go to the first people in the list, so it always adds up exactly. */
 export function splitEven(total: Cents, ids: Pid[], cur: Cur): Record<Pid, Cents> {

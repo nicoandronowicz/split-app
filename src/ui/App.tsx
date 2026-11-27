@@ -1,5 +1,7 @@
+import { Component, type ComponentChildren } from 'preact'
 import { useEffect, useRef } from 'preact/hooks'
-import { clearPlanNote, findGroup, restore, update, useStore } from '../model'
+import { t } from '../i18n'
+import { clearPlanNote, findGroup, undo, update, useStore } from '../model'
 import { AddSheet } from './AddSheet'
 import { refitAll } from './bits'
 import { closeSheet, go, hideToast, useNav } from './nav'
@@ -7,6 +9,21 @@ import { Activity, Dock, GroupView, Groups, Welcome, You } from './screens'
 import { ExpenseSheet, GroupSettings, SettleSheet, WhySheet } from './sheets'
 import { JoinScreen, ShareSheet } from './sharing'
 import { startSync } from '../sync/sync'
+
+/** If a screen ever crashes, show a way out instead of a blank app. Data on the phone is untouched. */
+class Boundary extends Component<{ children: ComponentChildren; onReset?: () => void }, { err: boolean }> {
+  state = { err: false }
+  static getDerivedStateFromError() { return { err: true } }
+  componentDidCatch(e: unknown) { console.error(e) }
+  render() {
+    if (!this.state.err) return this.props.children
+    return <div class="body" style={{ marginTop: 0, paddingTop: 60, alignItems: 'center', textAlign: 'center' }}>
+      <div style={{ fontWeight: 700, fontSize: 18 }}>{t('Something went wrong on this screen.')}</div>
+      <p class="hint">{t('Your data is safe on this phone.')}</p>
+      <button class="btn pri" onClick={() => { this.setState({ err: false }); closeSheet(); go({ tab: 'groups' }) }}>{t('Back to groups')}</button>
+    </div>
+  }
+}
 
 export function App() {
   const { s, loaded } = useStore()
@@ -57,13 +74,13 @@ export function App() {
 
   return (
     <div class={`app ${sheet ? 'sheet-open' : ''}`} ref={appRef}>
-      <div class="view" ref={viewRef}>{view}</div>
+      <div class="view" ref={viewRef}><Boundary key={route.gid || route.tab}>{view}</Boundary></div>
       <div class="fade-b" />
       <Dock route={route} />
       <div class="dim" onClick={closeSheet} />
-      <div class="sheet" role="dialog" aria-modal="true" aria-hidden={!sheet}>{sheetEl}</div>
+      <div class="sheet" role="dialog" aria-modal="true" aria-hidden={!sheet}><Boundary key={sheet ? sheet.type : 'none'}>{sheetEl}</Boundary></div>
       <div class={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite">
-        {toast && <><span class="tx">{toast.msg}</span>{toast.snap && <button onClick={() => { restore(toast.snap!); hideToast(); closeSheet() }}>Undo</button>}</>}
+        {toast && <><span class="tx">{toast.msg}</span>{toast.snap && <button onClick={() => { undo(toast.snap!, toast.after!); hideToast(); closeSheet() }}>{t('Undo')}</button>}</>}
       </div>
     </div>
   )

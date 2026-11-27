@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { balances, eachText, fmt, liveFormat, parseAmt, plan, planDiff, shares, shortAmt, splitEven, type Expense } from './money'
+import { afterEach, } from 'vitest'
+import { balances, eachText, fmt, liveFormat, parseAmt, plan, planDiff, setNumStyle, shares, shortAmt, splitEven, type Expense } from './money'
 
 const ex = (amount: number, paid: Record<string, number>, split: Expense['split']): Expense =>
   ({ id: 'e', desc: 'x', amount, paid, split, date: '2026-11-21', by: 'n', at: 0 })
@@ -89,5 +90,25 @@ describe('balances and settling', () => {
     expect(d.totalWas).toBe(-6600)
     expect(d.totalNow).toBe(-6600 + 5600 - 2400)
     expect(d.rows.length).toBeGreaterThan(0)
+  })
+})
+
+describe('Spanish number style', () => {
+  afterEach(() => setNumStyle('en'))
+  it('formats 1.234,56 and pesos as 2.872.500', () => {
+    setNumStyle('es')
+    expect(fmt(123456, 'USD')).toBe('$1.234,56')
+    expect(fmt(287250000, 'ARS')).toBe('$2.872.500')
+    expect(fmt(845000, 'ARS')).toBe('$8.450')
+    expect(shortAmt(104000000)).toBe('1,04M')
+  })
+  it('reads both the comma key and a typed dot as decimals', () => {
+    setNumStyle('es')
+    expect(liveFormat('1234,5', 'USD')).toBe('1.234,5')
+    expect(liveFormat('84.5', 'USD')).toBe('84,5')
+    expect(liveFormat('1.234', 'USD')).toBe('1.234')
+    expect(liveFormat('1.2345', 'USD')).toBe('12.345')
+    expect(parseAmt('1.234,56', 'USD')).toBe(123456)
+    expect(parseAmt('12.450.000', 'ARS')).toBe(1245000000)
   })
 })

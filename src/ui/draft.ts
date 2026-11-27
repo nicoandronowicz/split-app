@@ -1,5 +1,6 @@
 import { fmt, inputVal, parseAmt, type Cents, type Cur, type Expense, type Pid } from '../money'
 import { todayISO, uid, type Group } from '../model'
+import { t } from '../i18n'
 
 /** Text the person typed is kept as strings; cents are derived, so the caret never fights formatting. */
 export type DraftItem = { id: string; name: string; amtStr: string; in: Pid[] }
@@ -14,7 +15,7 @@ export type Draft = {
 }
 
 export function newTmp(myName: string, cur: Cur): Group {
-  return { id: uid(), name: '', cur, me: 'me', solo: true, people: [{ id: 'me', name: myName || 'You' }], expenses: [], settlements: [], at: Date.now() }
+  return { id: uid(), name: '', cur, me: 'me', solo: true, people: [{ id: 'me', name: myName || t('You') }], expenses: [], settlements: [], at: Date.now() }
 }
 
 export function newDraft(g: Group, o: Partial<Draft> = {}): Draft {
@@ -49,31 +50,31 @@ export function toExpense(d: Draft, g: Group): Expense {
     d.mode === 'amounts' ? { mode: 'amounts', parts: Object.fromEntries(Object.entries(centsMap(d.partStr, cur)).filter(([k]) => d.inIds.includes(k))) }
       : d.mode === 'items' ? { mode: 'items', in: [...d.inIds], items: d.items.map(i => ({ id: i.id, name: i.name.trim(), amt: parseAmt(i.amtStr, cur), in: [...i.in] })).filter(i => i.amt) }
         : { mode: 'equal', in: [...d.inIds] }
-  return { id: d.editId || uid(), desc: d.desc.trim() || 'Expense', amount, paid, split, date: d.date, by: g.me, at: Date.now() }
+  return { id: d.editId || uid(), desc: d.desc.trim() || t('Expense'), amount, paid, split, date: d.date, by: g.me, at: Date.now() }
 }
 
 /** First problem that stops saving, in plain words, or null. */
 export function check(d: Draft, g: Group): string | null {
   const cur = g.cur, T = amountOf(d, cur)
-  if (!T) return 'Enter an amount'
-  if (d.gid === null && g.people.length < 2) return 'Add who you’re splitting with'
+  if (!T) return t('Enter an amount')
+  if (d.gid === null && g.people.length < 2) return t('Add who you’re splitting with')
   if (d.payMode === 'many') {
     const p = Object.values(centsMap(d.paidStr, cur)).reduce((a, b) => a + b, 0)
-    if (p < T) return `${fmt(T - p, cur)} left to assign to payers`
-    if (p > T) return `Payers add up to ${fmt(p - T, cur)} too much`
+    if (p < T) return t('{amt} left to assign to payers', { amt: fmt(T - p, cur) })
+    if (p > T) return t('Payers add up to {amt} too much', { amt: fmt(p - T, cur) })
   }
-  if (!d.inIds.length) return 'Pick who’s in'
+  if (!d.inIds.length) return t('Pick who’s in')
   if (d.mode === 'amounts') {
     const parts = centsMap(d.partStr, cur)
     const p = d.inIds.reduce((a, k) => a + (parts[k] || 0), 0)
-    if (p < T) return `${fmt(T - p, cur)} left to split`
-    if (p > T) return `Parts add up to ${fmt(p - T, cur)} too much`
+    if (p < T) return t('{amt} left to split', { amt: fmt(T - p, cur) })
+    if (p > T) return t('Parts add up to {amt} too much', { amt: fmt(p - T, cur) })
   }
   if (d.mode === 'items') {
     const u = d.items.reduce((a, i) => a + parseAmt(i.amtStr, cur), 0)
-    if (u > T) return `Items add up to ${fmt(u - T, cur)} more than the total`
+    if (u > T) return t('Items add up to {amt} more than the total', { amt: fmt(u - T, cur) })
     const bad = d.items.find(i => parseAmt(i.amtStr, cur) && !i.in.length)
-    if (bad) return `Pick who had ${bad.name || 'that item'}`
+    if (bad) return bad.name ? t('Pick who had {item}', { item: bad.name }) : t('Pick who had that item')
   }
   return null
 }

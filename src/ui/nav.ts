@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import type { Pid } from '../money'
 import type { Draft } from './draft'
 import { parseJoin } from '../sync/sync'
+import { getState } from '../model'
 
 export type Route = { tab: 'groups' | 'activity' | 'you'; gid?: string; join?: { room: string; key: string } }
 export type Sheet =
@@ -11,12 +12,12 @@ export type Sheet =
   | { type: 'settle'; gid: string }
   | { type: 'gset'; gid: string }
   | { type: 'share'; gid: string }
-export type Toast = { msg: string; snap?: string; id: number }
+export type Toast = { msg: string; snap?: string; after?: string; id: number }
 
 function parseHash(): Route {
   const h = location.hash.replace(/^#\/?/, '')
   if (h.startsWith('j/')) { const j = parseJoin(location.hash); if (j) return { tab: 'groups', join: j } }
-  if (h.startsWith('g/')) return { tab: 'groups', gid: decodeURIComponent(h.slice(2)) }
+  if (h.startsWith('g/')) { try { return { tab: 'groups', gid: decodeURIComponent(h.slice(2)) } } catch { return { tab: 'groups' } } }
   if (h === 'activity' || h === 'you') return { tab: h }
   return { tab: 'groups' }
 }
@@ -40,10 +41,12 @@ export function go(r: Route, replace = false) {
   else { route = r; emit() }
 }
 export function openSheet(s: Sheet) { sheet = s; emit() }
+export const isSheetOpen = () => !!sheet
 export function closeSheet() { sheet = null; emit() }
 let tt: ReturnType<typeof setTimeout> | undefined
 export function showToast(msg: string, snap?: string) {
-  toast = { msg, snap, id: Date.now() }; emit()
+  // `after` is the state right after the action, so undo can tell exactly what that action changed.
+  toast = { msg, snap, after: snap ? JSON.stringify(getState()) : undefined, id: Date.now() }; emit()
   clearTimeout(tt); tt = setTimeout(() => { toast = null; emit() }, 5200)
 }
 export function hideToast() { toast = null; emit() }
