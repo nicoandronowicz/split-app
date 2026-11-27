@@ -50,8 +50,17 @@ export function App() {
     const pinApp = () => { if (a && a.scrollTop) a.scrollTop = 0; pin() }
     a?.addEventListener('scroll', pinApp, true)
     a?.addEventListener('focusin', () => { pinApp(); requestAnimationFrame(pinApp) })
-    return () => { removeEventListener('keydown', onKey); removeEventListener('resize', refitAll) }
+    // iOS scrolls the whole page to show a focused field and sometimes leaves it there after the
+    // keyboard closes, so the fixed layout ends up shifted. Put it back once no field has focus.
+    const typing = () => { const el = document.activeElement; return !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) }
+    const unshift = () => { if (!typing() && (scrollY || scrollX)) scrollTo(0, 0) }
+    a?.addEventListener('focusout', () => setTimeout(unshift, 80))
+    const vv = window.visualViewport
+    const onVV = () => { if (vv && vv.height >= innerHeight - 1) unshift() }
+    vv?.addEventListener('resize', onVV)
+    return () => { removeEventListener('keydown', onKey); removeEventListener('resize', refitAll); vv?.removeEventListener('resize', onVV) }
   }, [])
+  useEffect(() => { document.documentElement.classList.toggle('sheet-open', !!sheet) }, [sheet])
 
   useEffect(() => { if (loaded) startSync() }, [loaded])
   if (!loaded) return <div class="app" />

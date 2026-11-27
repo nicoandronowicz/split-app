@@ -17,6 +17,8 @@
 </head>
 <body>
   <div id="root"></div>
+  <!-- Safari 26 tints the status bar from a fixed element touching the top edge (theme-color is ignored) -->
+  <div class="edge-top" aria-hidden="true"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

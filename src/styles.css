@@ -254,3 +254,16 @@ body{-webkit-text-size-adjust:100%}
   background:#F2F1EC url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364746B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
 .app form{margin:0}
 .app .rcpt .hd span:last-child{white-space:nowrap;flex:0 0 auto}
+
+/* ---- iOS 26 edges ---- */
+/* Safari 26 ignores theme-color and paints the status bar from a fixed element at the top edge.
+   Without this it picks up the paper background of .app and shows a grey band / white fade. */
+.edge-top{position:fixed;top:0;left:0;right:0;height:max(3px,env(safe-area-inset-top,0px));background:#143D30;z-index:2147483647;pointer-events:none;transition:background-color .3s}
+html.sheet-open .edge-top{background:#0F2A21} /* the green under the sheet's dim */
+@media (min-width:600px){.edge-top{display:none}}
+/* Installed on iOS 26 (WebKit bug 301108): 100%/dvh come up short by the top inset, leaving a gap
+   at the bottom. 100lvh is right there; min() keeps other platforms at their normal full height. */
+@media (display-mode:standalone){
+  html,body{background:#143D30}
+  .app{bottom:auto;height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}
+}
