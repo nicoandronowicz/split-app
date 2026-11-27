@@ -1,0 +1,500 @@
+<title>Split App Directions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Schibsted+Grotesk:wght@500;700;800;900&display=swap">
+<style>
+/* Layout: a working review board. Page chrome is quiet and theme-aware; each direction's phones are their own fixed visual world. */
+:root{
+  --bg:#F3F4F2; --surface:#FFFFFF; --fg:#17181A; --muted:#62655F; --line:#DCDED9; --chip:#E8EAE5;
+  --font-ui:"Instrument Sans",system-ui,-apple-system,sans-serif;
+  --font-mono:"Geist Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141513;--surface:#1C1D1B;--fg:#ECEDE9;--muted:#9C9F98;--line:#2E302C;--chip:#262824;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141513;--surface:#1C1D1B;--fg:#ECEDE9;--muted:#9C9F98;--line:#2E302C;--chip:#262824;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:64px}
+h1,h2,h3{text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.02em;font-weight:600;line-height:1.1}
+h2{font-size:24px;letter-spacing:-.01em;font-weight:600}
+h3{font-size:16px;font-weight:600}
+p{margin:0;max-width:65ch}
+.eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lead{color:var(--muted);font-size:17px}
+header.top{display:flex;flex-direction:column;gap:14px}
+.sample{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.sample span{font-family:var(--font-mono);font-size:12px;background:var(--chip);padding:4px 8px;border-radius:6px}
+nav.jump{display:flex;flex-wrap:wrap;gap:8px}
+nav.jump a{color:var(--fg);text-decoration:none;border:1px solid var(--line);padding:6px 12px;border-radius:999px;font-size:14px;background:var(--surface)}
+nav.jump a:hover{border-color:var(--fg)}
+nav.jump a:focus-visible,button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+
+section.dir{display:flex;flex-direction:column;gap:24px;border-top:1px solid var(--line);padding-top:32px}
+.dir-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media (max-width:760px){.dir-head{grid-template-columns:1fr}}
+.dir-head .l{display:flex;flex-direction:column;gap:8px}
+.dir-head .r{display:flex;flex-direction:column;gap:10px;color:var(--muted);font-size:14px}
+.dir-head ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.sw{width:28px;height:28px;border-radius:6px;border:1px solid var(--line)}
+.phones{display:flex;gap:24px;overflow-x:auto;padding:8px 4px 16px;scroll-snap-type:x mandatory}
+.phone-col{display:flex;flex-direction:column;gap:10px;flex:0 0 auto;scroll-snap-align:start}
+.phone-col .cap{font-size:13px;color:var(--muted);max-width:300px}
+.phone{width:300px;height:620px;border-radius:38px;overflow:hidden;position:relative;flex:0 0 auto;
+  box-shadow:0 0 0 1px rgba(0,0,0,.08),0 20px 40px -20px rgba(0,0,0,.25)}
+.phone .scr{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column}
+.status{height:34px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:11px;font-weight:600}
+
+/* ============ A — TALLY (thermal receipt) ============ */
+.A{--paper:#FBFBF7;--ink:#1A1A18;--fade:#8C8C86;--rule:#C9C9C2;--stamp:#D23A2C;--desk:#E7E6E1;font-family:"Fragment Mono",ui-monospace,monospace;color:var(--ink);font-size:12px;line-height:1.45}
+.A .scr{background:var(--desk)}
+.A .status{color:var(--ink)}
+.A .slip{background:var(--paper);margin:4px 14px 0;padding:16px 16px 22px;flex:1 1 auto;display:flex;flex-direction:column;gap:10px;position:relative;
+  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/12px 8px repeat-x;
+          mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/12px 8px repeat-x}
+.A .c{text-align:center}
+.A .up{text-transform:uppercase;letter-spacing:.08em}
+.A .f{color:var(--fade)}
+.A .dash{border-top:1px dashed var(--rule)}
+.A .dbl{border-top:3px double var(--ink)}
+.A .ln{display:flex;align-items:baseline;gap:6px}
+.A .ln .k{white-space:nowrap}
+.A .ln .dots{flex:1;border-bottom:1px dotted var(--fade);transform:translateY(-3px);min-width:10px}
+.A .ln .v{white-space:nowrap;font-variant-numeric:tabular-nums}
+.A .big{font-size:30px;letter-spacing:-.02em;line-height:1}
+.A .btn{background:var(--ink);color:var(--paper);text-align:center;padding:12px;margin:10px 14px 18px;text-transform:uppercase;letter-spacing:.12em;font-size:12px}
+.A .you{background:var(--ink);color:var(--paper);padding:0 3px}
+.A .box{border:1px solid var(--ink);padding:10px}
+.A .tick{display:inline-block;width:12px}
+.A .stamp{position:absolute;right:18px;top:250px;border:2px solid var(--stamp);color:var(--stamp);padding:2px 8px;transform:rotate(-12deg);letter-spacing:.15em;font-size:16px;opacity:.85;mix-blend-mode:multiply}
+.A .barcode{height:26px;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 3px,var(--ink) 3px 5px,transparent 5px 6px,var(--ink) 6px 7px,transparent 7px 10px);margin:4px 30px 0}
+
+/* ============ B — EVEN (precise ledger) ============ */
+.B{--w:#FFFFFF;--ink:#0D0E0C;--g:#6D7069;--h:#E9EAE6;--soft:#F5F6F3;--mark:#E8F36A;--neg:#B4442F;--pos:#1F7A4D;font-family:"Geist",system-ui,sans-serif;color:var(--ink);font-size:13px;line-height:1.4}
+.B .scr{background:var(--w)}
+.B .status{color:var(--ink)}
+.B .pad{padding:8px 20px;display:flex;flex-direction:column;gap:14px;flex:1 1 auto}
+.B .num{font-family:"Geist Mono",monospace;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.B .lbl{font-size:11px;color:var(--g);letter-spacing:.02em}
+.B .hero{font-size:40px;font-weight:500;line-height:1;letter-spacing:-.04em}
+.B .mark{background:linear-gradient(transparent 12%,var(--mark) 12% 88%,transparent 88%);padding:0 2px}
+.B .row{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--h)}
+.B .row:last-child{border-bottom:0}
+.B .row .s{color:var(--g);font-size:11px}
+.B .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:var(--soft);font-size:12px;border:1px solid var(--h)}
+.B .pill.on{background:var(--ink);color:var(--w);border-color:var(--ink)}
+.B .pill.off{color:var(--g);text-decoration:line-through;background:var(--w)}
+.B .cta{background:var(--ink);color:var(--w);border-radius:10px;padding:12px;text-align:center;font-weight:500;margin:0 20px 18px}
+.B .cta.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--h)}
+.B .div{display:grid;grid-template-columns:44px 1fr 1fr 64px;align-items:center;gap:6px;height:24px;font-size:12px}
+.B .div .bar{height:10px}
+.B .div .lft{display:flex;justify-content:flex-end;border-right:1px solid var(--ink);height:100%;align-items:center}
+.B .div .rgt{display:flex;height:100%;align-items:center}
+.B .div .neg{background:var(--neg);height:10px;border-radius:2px 0 0 2px}
+.B .div .pos{background:var(--pos);height:10px;border-radius:0 2px 2px 0}
+.B .seg{display:flex;background:var(--soft);border-radius:9px;padding:3px;gap:2px;border:1px solid var(--h)}
+.B .seg span{flex:1;text-align:center;padding:5px;border-radius:7px;font-size:12px;color:var(--g)}
+.B .seg span.on{background:var(--w);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.B .tbl .row{padding:7px 0}
+
+/* ============ C — VACA (people as color) ============ */
+.C{--ground:#E9ECF1;--card:#FFFFFF;--ink:#14161B;--g:#6A7080;--ana:#FF5A36;--bru:#2F6BFF;--nic:#17A27A;--car:#9A4DFF;font-family:"Instrument Sans",system-ui,sans-serif;color:var(--ink);font-size:13px;line-height:1.4}
+.C .scr{background:var(--ground)}
+.C .status{color:var(--ink)}
+.C .pad{padding:6px 16px;display:flex;flex-direction:column;gap:12px;flex:1 1 auto}
+.C .disp{font-family:"Schibsted Grotesk",system-ui,sans-serif;font-weight:800;letter-spacing:-.03em;line-height:1}
+.C .num{font-variant-numeric:tabular-nums}
+.C .card{background:var(--card);border-radius:20px;padding:14px}
+.C .tok{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-family:"Schibsted Grotesk",sans-serif;font-weight:800;font-size:14px;flex:0 0 auto}
+.C .tok.sm{width:24px;height:24px;font-size:11px}
+.C .tok.out{background:transparent!important;color:var(--g);box-shadow:inset 0 0 0 2px #C7CCD6}
+.C .a{background:var(--ana)} .C .b{background:var(--bru)} .C .n{background:var(--nic)} .C .k{background:var(--car)}
+.C .prow{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center}
+.C .track{position:relative;height:30px}
+.C .track .axis{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--ink);border-radius:2px}
+.C .track .fill{position:absolute;top:5px;height:20px;border-radius:10px}
+.C .track .val{position:absolute;top:5px;font-weight:600;font-size:12px;line-height:20px}
+.C .cta{background:var(--ink);color:#fff;border-radius:999px;padding:14px;text-align:center;font-weight:600;margin:0 16px 18px;font-size:14px}
+.C .bubble{background:var(--ink);color:#fff;border-radius:18px 18px 18px 4px;padding:12px 14px;font-size:13px;line-height:1.45}
+.C .bubble b{font-weight:600}
+.C .chiprow{display:flex;gap:8px;flex-wrap:wrap}
+.C .flow{display:grid;grid-template-columns:34px 1fr 34px auto;align-items:center;gap:8px}
+.C .arrow{height:2px;background:var(--ink);position:relative}
+.C .arrow:after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:7px solid var(--ink);border-right:0}
+.C .done{opacity:.4}
+
+/* ============ Guidelines ============ */
+.guides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.g{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.g .eg{font-family:var(--font-mono);font-size:12px;background:var(--chip);border-radius:6px;padding:8px 10px;color:var(--fg)}
+.vocab{width:100%;border-collapse:collapse;font-size:14px}
+.vocab td{border-top:1px solid var(--line);padding:10px 8px;vertical-align:top}
+.vocab td:first-child{font-weight:600;white-space:nowrap;width:120px}
+.vocab td:last-child{color:var(--muted)}
+.tblwrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 10px}
+.pot{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.pot svg{width:100%;height:auto;max-width:720px}
+.pot svg text{fill:var(--fg);font-family:var(--font-mono);font-size:12px}
+.pot svg .mut{fill:var(--muted)}
+.next ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.names{display:flex;flex-wrap:wrap;gap:10px}
+.names div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column}
+.names b{font-size:17px}
+.names span{font-size:13px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Round 1 · Style &amp; UX direction</div>
+  <h1>Three ways the split app could look and feel</h1>
+  <p class="lead">Same trip, same numbers, three visual directions. Each shows the group home, adding an expense with two payers, and settling up with the "why". Pick one, or mix parts, then we prototype every flow in that style.</p>
+  <div class="sample"><span>Bariloche trip · 4 people</span><span>Cabin $480 · Ana</span><span>Gas $90 · Bruno · no Caro</span><span>Dinner $160 · Nico 100 + Caro 60</span><span>Wine $36 · Nico · no Ana</span></div>
+  <nav class="jump" aria-label="Jump to section"><a href="#tally">A · Tally</a><a href="#even">B · Even</a><a href="#vaca">C · Vaca</a><a href="#principles">UX principles</a><a href="#pot">The pot model</a><a href="#names">Names</a></nav>
+</header>
+
+<!-- ======================= A ======================= -->
+<section class="dir" id="tally">
+  <div class="dir-head">
+    <div class="l">
+      <div class="eyebrow">Direction A</div>
+      <h2>Tally: the printed receipt</h2>
+      <p>Every group is a running receipt. Monospace, dotted leaders, dashed tear lines and a red ink stamp when something is paid. It feels like an object you'd hand across the table, and it makes the math look auditable.</p>
+    </div>
+    <div class="r">
+      <ul><li>Font: one monospace face, all caps for labels</li><li>Color: paper, ink and one red stamp. Nothing else.</li><li>Risk: dense; needs generous spacing so it doesn't read as a terminal</li><li>Dark mode: an inverted "night slip", white ink on carbon</li></ul>
+      <div class="swatches" aria-label="Palette"><div class="sw" style="background:#FBFBF7"></div><div class="sw" style="background:#E7E6E1"></div><div class="sw" style="background:#1A1A18"></div><div class="sw" style="background:#8C8C86"></div><div class="sw" style="background:#D23A2C"></div></div>
+    </div>
+  </div>
+  <div class="phones">
+    <div class="phone-col">
+      <div class="phone A"><div class="scr">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="slip">
+          <div class="c up">Bariloche trip</div>
+          <div class="c f">4 PEOPLE · NOV 21–25</div>
+          <div class="dash"></div>
+          <div class="ln"><span class="k">CABIN</span><span class="dots"></span><span class="v">480.00</span></div>
+          <div class="ln"><span class="k">GAS <span class="f">(3)</span></span><span class="dots"></span><span class="v">90.00</span></div>
+          <div class="ln"><span class="k">DINNER</span><span class="dots"></span><span class="v">160.00</span></div>
+          <div class="ln"><span class="k">WINE <span class="f">(3)</span></span><span class="dots"></span><span class="v">36.00</span></div>
+          <div class="dbl"></div>
+          <div class="ln up"><span class="k">Total</span><span class="dots"></span><span class="v">766.00</span></div>
+          <div class="dash"></div>
+          <div class="up f">Balances</div>
+          <div class="ln"><span class="k">ANA</span><span class="dots"></span><span class="v">+290.00</span></div>
+          <div class="ln"><span class="k">BRUNO</span><span class="dots"></span><span class="v">−112.00</span></div>
+          <div class="ln"><span class="k"><span class="you">NICO (YOU)</span></span><span class="dots"></span><span class="v">−66.00</span></div>
+          <div class="ln"><span class="k">CARO</span><span class="dots"></span><span class="v">−112.00</span></div>
+          <div class="dash"></div>
+          <div class="c">YOU PAY ANA 66.00</div>
+          <div class="barcode" aria-hidden="true"></div>
+        </div>
+        <div class="btn">+ Add expense</div>
+      </div></div>
+      <div class="cap">Home. The whole group fits on one slip. "(3)" marks an expense not everyone was in.</div>
+    </div>
+    <div class="phone-col">
+      <div class="phone A"><div class="scr">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="slip">
+          <div class="up f">New expense</div>
+          <div class="big">160.00</div>
+          <div class="ln"><span class="k">FOR</span><span class="dots"></span><span class="v">Dinner</span></div>
+          <div class="dash"></div>
+          <div class="up f">Who paid</div>
+          <div class="ln"><span class="k">NICO</span><span class="dots"></span><span class="v">100.00</span></div>
+          <div class="ln"><span class="k">CARO</span><span class="dots"></span><span class="v">60.00</span></div>
+          <div class="f">+ another payer</div>
+          <div class="dash"></div>
+          <div class="up f">Who's in</div>
+          <div>[x] ANA&nbsp;&nbsp; [x] BRUNO</div>
+          <div>[x] NICO&nbsp; [x] CARO</div>
+          <div class="f">Equal · by item · custom</div>
+          <div class="dash"></div>
+          <div class="box">Nico paid 100.00 and Caro paid 60.00. Split by all 4: 40.00 each.</div>
+        </div>
+        <div class="btn">Print it</div>
+      </div></div>
+      <div class="cap">Add expense. The boxed line is the live sentence. It rewrites itself as you tap.</div>
+    </div>
+    <div class="phone-col">
+      <div class="phone A"><div class="scr">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="slip">
+          <div class="up f">Settle up · 3 transfers</div>
+          <div class="ln"><span class="k">BRUNO → ANA</span><span class="dots"></span><span class="v">112.00</span></div>
+          <div class="ln"><span class="k">CARO → ANA</span><span class="dots"></span><span class="v">112.00</span></div>
+          <div class="ln"><span class="k"><span class="you">YOU → ANA</span></span><span class="dots"></span><span class="v">66.00</span></div>
+          <div class="stamp">PAID</div>
+          <div class="dash"></div>
+          <div class="up f">Why you pay 66.00</div>
+          <div class="ln"><span class="k">YOUR SHARE</span><span class="dots"></span><span class="v">202.00</span></div>
+          <div class="ln f"><span class="k">&nbsp;cabin 120 · gas 30</span></div>
+          <div class="ln f"><span class="k">&nbsp;dinner 40 · wine 12</span></div>
+          <div class="ln"><span class="k">YOU PAID</span><span class="dots"></span><span class="v">−136.00</span></div>
+          <div class="dbl"></div>
+          <div class="ln"><span class="k">YOU'RE SHORT</span><span class="dots"></span><span class="v">66.00</span></div>
+          <div class="f">Ana fronted 290.00 more than her share, so the short side pays her.</div>
+        </div>
+        <div class="btn">I paid Ana 66.00</div>
+      </div></div>
+      <div class="cap">Settle. Your line is the receipt math. Paid transfers get the red stamp.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= B ======================= -->
+<section class="dir" id="even">
+  <div class="dir-head">
+    <div class="l">
+      <div class="eyebrow">Direction B</div>
+      <h2>Even: the calm ledger</h2>
+      <p>Closest to Ramp: white space, precise numerals, hairlines, and a highlighter that only marks the one thing you should act on. Feels like a serious money tool, which is reassuring for the "why do I pay this" moment.</p>
+    </div>
+    <div class="r">
+      <ul><li>Font: a geometric sans with a matching mono for numbers</li><li>Color: black and white, green/red only for up/down, yellow marker for "your move"</li><li>Risk: can feel corporate; needs warmth in copy</li><li>Dark mode: easy, near-black with the same marker</li></ul>
+      <div class="swatches" aria-label="Palette"><div class="sw" style="background:#FFFFFF"></div><div class="sw" style="background:#F5F6F3"></div><div class="sw" style="background:#0D0E0C"></div><div class="sw" style="background:#E8F36A"></div><div class="sw" style="background:#1F7A4D"></div><div class="sw" style="background:#B4442F"></div></div>
+    </div>
+  </div>
+  <div class="phones">
+    <div class="phone-col">
+      <div class="phone B"><div class="scr">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="pad">
+          <div><div class="lbl">Bariloche trip · 4 people</div></div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div class="lbl">Your balance</div>
+            <div class="hero num">−$66.00</div>
+            <div>You're <span class="mark">short $66. Pay Ana.</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div class="lbl" style="display:flex;justify-content:space-between"><span>short</span><span>ahead</span></div>
+            <div class="div"><span>Ana</span><span class="lft"></span><span class="rgt"><span class="pos" style="width:100%"></span></span><span class="num" style="text-align:right">+290</span></div>
+            <div class="div"><span>Bruno</span><span class="lft"><span class="neg" style="width:39%"></span></span><span class="rgt"></span><span class="num" style="text-align:right">−112</span></div>
+            <div class="div"><span><b>You</b></span><span class="lft"><span class="neg" style="width:23%"></span></span><span class="rgt"></span><span class="num" style="text-align:right">−66</span></div>
+            <div class="div"><span>Caro</span><span class="lft"><span class="neg" style="width:39%"></span></span><span class="rgt"></span><span class="num" style="text-align:right">−112</span></div>
+          </div>
+          <div>
+            <div class="row"><span>Wine<br><span class="s">Nico · 3 of 4</span></span><span class="num">$36.00</span></div>
+            <div class="row"><span>Dinner<br><span class="s">Nico + Caro · all</span></span><span class="num">$160.00</span></div>
+            <div class="row"><span>Gas<br><span class="s">Bruno · 3 of 4</span></span><span class="num">$90.00</span></div>
+          </div>
+        </div>
+        <div class="cta">Add expense</div>
+      </div></div>
+      <div class="cap">Home. One number for you, then everyone on a single short/ahead axis.</div>
+    </div>
+    <div class="phone-col">
+      <div class="phone B"><div class="scr">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="pad">
+          <div class="lbl">New expense</div>
+          <div class="hero num">$160.00</div>
+          <div style="font-size:16px">Dinner</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div class="lbl">Paid by</div>
+            <div class="row" style="padding:6px 0"><span>Nico</span><span class="num">$100.00</span></div>
+            <div class="row" style="padding:6px 0"><span>Caro</span><span class="num">$60.00</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div class="lbl">Split between</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill on">Ana</span><span class="pill on">Bruno</span><span class="pill on">Nico</span><span class="pill on">Caro</span></div>
+            <div class="seg"><span class="on">Equally</span><span>By item</span><span>Amounts</span></div>
+          </div>
+          <div style="background:var(--soft);border-radius:10px;padding:12px;line-height:1.5">Nico paid $100 and Caro paid $60. <span class="mark">Everyone's share is $40.</span></div>
+        </div>
+        <div class="cta">Save</div>
+      </div></div>
+      <div class="cap">Add expense. Chips toggle people out (struck through). The summary sits above Save.</div>
+    </div>
+    <div class="phone-col">
+      <div class="phone B"><div class="scr">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="pad">
+          <div class="lbl">Why you pay Ana $66</div>
+          <div class="tbl">
+            <div class="row"><span class="s">Expense</span><span class="s">your share / you paid</span></div>
+            <div class="row"><span>Cabin</span><span class="num">120.00 / —</span></div>
+            <div class="row"><span>Gas</span><span class="num">30.00 / —</span></div>
+            <div class="row"><span>Dinner</span><span class="num">40.00 / 100.00</span></div>
+            <div class="row"><span>Wine</span><span class="num">12.00 / 36.00</span></div>
+            <div class="row"><b>Total</b><span class="num"><b>202.00 / 136.00</b></span></div>
+          </div>
+          <div style="line-height:1.5">Your share was $66 more than you paid. Ana paid $290 more than hers, so <span class="mark">your $66 goes to Ana.</span></div>
+          <div class="lbl">Other transfers</div>
+          <div class="row"><span>Bruno → Ana</span><span class="num">$112.00</span></div>
+          <div class="row" style="color:var(--g)"><span>Caro → Ana · paid ✓</span><span class="num">$112.00</span></div>
+        </div>
+        <div class="cta">Mark $66 paid to Ana</div>
+      </div></div>
+      <div class="cap">Settle. The "why" is a two-column table: your share vs what you paid.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= C ======================= -->
+<section class="dir" id="vaca">
+  <div class="dir-head">
+    <div class="l">
+      <div class="eyebrow">Direction C</div>
+      <h2>Vaca: people are colors</h2>
+      <p>Each person gets a color token the moment you type their name. You split by tapping faces, not reading lists, and balances become bars that grow left (short) or right (ahead). The most playful and the fastest to scan at a dinner table.</p>
+    </div>
+    <div class="r">
+      <ul><li>Font: a heavy grotesk for numbers, plain sans for text</li><li>Color: cool grey ground; the only color is people</li><li>Risk: color-coded people needs a fallback (initials always shown) for color blindness</li><li>Dark mode: tokens glow on charcoal, works well</li></ul>
+      <div class="swatches" aria-label="Palette"><div class="sw" style="background:#E9ECF1"></div><div class="sw" style="background:#14161B"></div><div class="sw" style="background:#FF5A36"></div><div class="sw" style="background:#2F6BFF"></div><div class="sw" style="background:#17A27A"></div><div class="sw" style="background:#9A4DFF"></div></div>
+    </div>
+  </div>
+  <div class="phones">
+    <div class="phone-col">
+      <div class="phone C"><div class="scr">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="pad">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="disp" style="font-size:22px">Bariloche</span><span style="display:flex"><span class="tok sm a">A</span><span class="tok sm b" style="margin-left:-6px">B</span><span class="tok sm n" style="margin-left:-6px">N</span><span class="tok sm k" style="margin-left:-6px">C</span></span></div>
+          <div class="card" style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:space-between;color:var(--g);font-size:11px"><span>← short</span><span>ahead →</span></div>
+            <div class="prow"><span class="tok a">A</span><div class="track"><span class="axis"></span><span class="fill a" style="left:50%;width:46%"></span><span class="val" style="left:52%;color:#fff">+290</span></div></div>
+            <div class="prow"><span class="tok b">B</span><div class="track"><span class="axis"></span><span class="fill b" style="right:50%;width:18%"></span><span class="val" style="right:70%">−112</span></div></div>
+            <div class="prow"><span class="tok n">N</span><div class="track"><span class="axis"></span><span class="fill n" style="right:50%;width:11%"></span><span class="val" style="right:63%">−66</span></div></div>
+            <div class="prow"><span class="tok k">C</span><div class="track"><span class="axis"></span><span class="fill k" style="right:50%;width:18%"></span><span class="val" style="right:70%">−112</span></div></div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;gap:10px"><span class="tok sm n">N</span><span style="flex:1">Wine <span style="color:var(--g)">· no A</span></span><b class="num">$36</b></div>
+            <div style="display:flex;align-items:center;gap:10px"><span style="display:flex"><span class="tok sm n">N</span><span class="tok sm k" style="margin-left:-6px">C</span></span><span style="flex:1">Dinner</span><b class="num">$160</b></div>
+            <div style="display:flex;align-items:center;gap:10px"><span class="tok sm b">B</span><span style="flex:1">Gas <span style="color:var(--g)">· no C</span></span><b class="num">$90</b></div>
+          </div>
+        </div>
+        <div class="cta">+ Add expense</div>
+      </div></div>
+      <div class="cap">Home. Who's short and who's ahead, at a glance, from across the table.</div>
+    </div>
+    <div class="phone-col">
+      <div class="phone C"><div class="scr">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="pad">
+          <div style="color:var(--g)">Dinner</div>
+          <div class="disp num" style="font-size:52px">$160</div>
+          <div class="card" style="display:flex;flex-direction:column;gap:10px">
+            <div style="font-size:11px;color:var(--g)">WHO PAID</div>
+            <div style="display:flex;align-items:center;gap:10px"><span class="tok n">N</span><span style="flex:1">Nico</span><b class="num">$100</b></div>
+            <div style="display:flex;align-items:center;gap:10px"><span class="tok k">C</span><span style="flex:1">Caro</span><b class="num">$60</b></div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;gap:10px">
+            <div style="font-size:11px;color:var(--g)">WHO'S IN · tap to remove</div>
+            <div class="chiprow"><span class="tok a">A</span><span class="tok b">B</span><span class="tok n">N</span><span class="tok k">C</span></div>
+          </div>
+          <div class="bubble">Nico paid <b>$100</b> and Caro <b>$60</b>. Split by all 4, that's <b>$40 each</b>.</div>
+        </div>
+        <div class="cta">Save</div>
+      </div></div>
+      <div class="cap">Add expense. Tap faces in or out. The dark bubble is the live sentence.</div>
+    </div>
+    <div class="phone-col">
+      <div class="phone C"><div class="scr">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="pad">
+          <div class="disp" style="font-size:22px">Settle up</div>
+          <div class="card" style="display:flex;flex-direction:column;gap:14px">
+            <div class="flow"><span class="tok n">N</span><span class="arrow"></span><span class="tok a">A</span><b class="num">$66</b></div>
+            <div class="flow"><span class="tok b">B</span><span class="arrow"></span><span class="tok a">A</span><b class="num">$112</b></div>
+            <div class="flow done"><span class="tok k">C</span><span class="arrow"></span><span class="tok a">A</span><b class="num">✓ $112</b></div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;gap:8px">
+            <div style="font-size:11px;color:var(--g)">WHY YOU → ANA</div>
+            <div style="display:flex;justify-content:space-between"><span>Your share</span><b class="num">$202</b></div>
+            <div style="display:flex;justify-content:space-between"><span>You paid</span><b class="num">$136</b></div>
+            <div style="height:1px;background:var(--ground)"></div>
+            <div style="display:flex;justify-content:space-between"><span>You're short</span><b class="num">$66</b></div>
+            <div style="color:var(--g)">Ana's the only one ahead ($290), so everyone short pays her.</div>
+          </div>
+        </div>
+        <div class="cta">I paid Ana $66</div>
+      </div></div>
+      <div class="cap">Settle. Arrows between faces. Done transfers fade with a check.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= Principles ======================= -->
+<section class="dir" id="principles">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div class="eyebrow">Applies to any direction</div>
+    <h2>UX principles</h2>
+    <p class="lead">These are the rules every flow gets checked against.</p>
+  </div>
+  <div class="guides">
+    <div class="g"><h3>One number per person</h3><p>Everything comes down to what you paid minus your share. Short or ahead. No "you lent / you borrowed" double bookkeeping.</p><div class="eg">Nico: share 202 − paid 136 = short 66</div></div>
+    <div class="g"><h3>Say it in a sentence</h3><p>While adding an expense, a plain sentence restates what will be saved. If the sentence looks wrong, the expense is wrong.</p><div class="eg">Nico paid $100 and Caro $60. Split by all 4: $40 each.</div></div>
+    <div class="g"><h3>Defaults do the work</h3><p>Amount, what for, done. Everyone's in, split equally, you paid, today. Everything else is one tap away and hidden until needed.</p><div class="eg">Fastest path: 2 fields + Save</div></div>
+    <div class="g"><h3>Every number can explain itself</h3><p>Tap a balance or a transfer and see the expenses behind it. Nothing is a black box, including "simplify".</p><div class="eg">Why you pay Ana $66 → 4 lines</div></div>
+    <div class="g"><h3>Nothing moves behind your back</h3><p>The settle plan only changes when you add something, and then it says what changed and which expense caused it.</p><div class="eg">You now pay Ana $66 (was $54) because of Wine</div></div>
+    <div class="g"><h3>Names, not accounts</h3><p>A group is people's names. One person can run everything. Sharing the link is optional; whoever opens it picks "I'm Bruno".</p><div class="eg">New group → name it → type 4 names → done</div></div>
+    <div class="g"><h3>Undo beats "are you sure?"</h3><p>Deleting or editing shows an undo toast instead of a dialog. The one exception is settling, where confirming is the point.</p><div class="eg">Deleted "Gas" · Undo</div></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <h3>Words we use (and avoid)</h3>
+    <div class="tblwrap"><table class="vocab">
+      <tr><td>Paid</td><td>Money that came out of your pocket for the group.</td><td>not "lent"</td></tr>
+      <tr><td>Share</td><td>Your part of an expense. Sum of your shares is what the trip cost you.</td><td>not "owe" per expense</td></tr>
+      <tr><td>Short / Ahead</td><td>Your balance. Short = you've paid less than your share. Ahead = more.</td><td>not "you owe / you are owed" across 5 screens</td></tr>
+      <tr><td>Settle</td><td>Recording that money changed hands: "Nico paid Ana $66".</td><td>not "payment", "record cash"</td></tr>
+      <tr><td>Who's in</td><td>The people an expense is split between.</td><td>not "participants", "split with"</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<!-- ======================= Pot ======================= -->
+<section class="dir" id="pot">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div class="eyebrow">Fixing "simplify debts"</div>
+    <h2>The pot model</h2>
+    <p class="lead">Splitwise shows a web of who-owes-whom, then "simplifies" it, and the shortcuts look random. We never show the web. Think of the group as a shared pot: people who fronted money are ahead, people who didn't are short. Settling only ever moves money from short to ahead, so "why do I pay Ana?" always has the same answer: you're short, she's ahead.</p>
+  </div>
+  <div class="pot">
+    <svg viewBox="0 0 720 230" role="img" aria-label="Balances on a short-ahead axis: Ana +290, Bruno −112, Nico −66, Caro −112. Arrows show short people paying Ana.">
+      <line x1="360" y1="20" x2="360" y2="210" stroke="currentColor" stroke-width="2" style="color:var(--fg)"/>
+      <text x="350" y="14" text-anchor="end" class="mut">← short</text>
+      <text x="370" y="14" class="mut">ahead →</text>
+      <rect x="360" y="34" width="290" height="26" rx="3" fill="#1F7A4D"/><text x="100" y="52" text-anchor="end">Ana</text><text x="655" y="52" text-anchor="end" style="fill:#fff">+290</text>
+      <rect x="248" y="80" width="112" height="26" rx="3" fill="#B4442F"/><text x="100" y="98" text-anchor="end">Bruno</text><text x="240" y="98" text-anchor="end">−112</text>
+      <rect x="294" y="126" width="66" height="26" rx="3" fill="#B4442F"/><text x="100" y="144" text-anchor="end">Nico</text><text x="286" y="144" text-anchor="end">−66</text>
+      <rect x="248" y="172" width="112" height="26" rx="3" fill="#B4442F"/><text x="100" y="190" text-anchor="end">Caro</text><text x="240" y="190" text-anchor="end">−112</text>
+    </svg>
+    <div class="guides">
+      <div class="g"><h3>Stable plan</h3><p>New expenses adjust existing transfers first instead of recomputing from scratch, so nobody's "pay X" suddenly becomes "pay Y".</p></div>
+      <div class="g"><h3>Prefer real ties</h3><p>When two plans have the same number of transfers, pick the one where people pay someone they actually shared expenses with.</p></div>
+      <div class="g"><h3>Lock once paying starts</h3><p>When the first transfer is marked paid, the plan freezes. Later expenses create a new, small "round 2".</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= Names ======================= -->
+<section class="dir" id="names">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div class="eyebrow">Working names</div>
+    <h2>Name candidates</h2>
+    <p class="lead">Short, works in English and Spanish, not taken by a big app as far as I know (to verify before committing).</p>
+  </div>
+  <div class="names">
+    <div><b>Tally</b><span>a running count; fits the receipt look</span></div>
+    <div><b>Even</b><span>"we're even"; calm, Ramp-like</span></div>
+    <div><b>Vaca</b><span>"hacer una vaca" = pool money (AR)</span></div>
+    <div><b>Kitty</b><span>English for the shared pot</span></div>
+    <div><b>Pozo</b><span>the pot, in Spanish</span></div>
+    <div><b>Chip</b><span>chip in; short and friendly</span></div>
+  </div>
+</section>
+
+<section class="dir next">
+  <h2>After you pick</h2>
+  <ol>
+    <li>Lock the direction (or a mix, e.g. B's layout with A's receipt for the "why").</li>
+    <li>Prototype each flow, phone-sized and clickable: quick group, add expense (simple → partial → two payers → by item), balances and why, settle up, joining by link.</li>
+    <li>Run all six scenarios through the prototypes and cut anything that isn't needed.</li>
+  </ol>
+</section>
+
+</div>

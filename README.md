@@ -1,0 +1,29 @@
+# Split
+
+A free bill-splitting app you add to your phone's home screen. No account, no password, and your friends don't need the app.
+
+**Live:** https://nicoandronowicz.github.io/split-app/
+
+## What it does
+
+- Add an expense in two steps. It can stay on its own or go into a group (a trip, a flat).
+- Split equally, by custom amounts, or by item (for example, wine only for the people who drank).
+- Handle several people paying different amounts for the same bill.
+- Settle up with a short plan of who pays whom. Every number has a "why" receipt, and if the plan changes you see exactly what changed and because of which expense.
+- Works offline. Everything is stored on your phone.
+
+Coming next: sharing a group by link, synced end-to-end encrypted.
+
+## Develop
+
+```bash
+npm install
+npm run dev     # http://localhost:5173/split-app/
+npm test        # money math tests
+npm run build
+```
+
+- `src/money.ts`: all the math (splits, balances, settle-up plan), pure and tested.
+- `src/model.ts`: app state, saved in the browser (IndexedDB).
+- `src/ui/`: screens and sheets (Preact).
+- `design/`: the HTML design explorations and the clickable prototype this app is built from.

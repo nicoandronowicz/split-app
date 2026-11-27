@@ -1,0 +1,616 @@
+<title>Split App Round 2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Doto:wght@700;900&family=Fragment+Mono&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600&family=Martian+Mono:wght@400;500&family=Schibsted+Grotesk:wght@600;700;800;900&display=swap">
+<style>
+/* Layout: review board. Quiet theme-aware chrome; phone rows rendered from one shared screen template, skinned per theme class. */
+:root{
+  --bg:#F1F2EF; --surface:#FFFFFF; --fg:#17181A; --muted:#62655F; --line:#DCDED9; --chip:#E6E8E3; --hi:#0D2A4A;
+  --font-ui:"Instrument Sans",system-ui,-apple-system,sans-serif;
+  --font-mono:"Geist Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131412;--surface:#1B1C1A;--fg:#ECEDE9;--muted:#9C9F98;--line:#2D2F2B;--chip:#252723;--hi:#FFD66B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#131412;--surface:#1B1C1A;--fg:#ECEDE9;--muted:#9C9F98;--line:#2D2F2B;--chip:#252723;--hi:#FFD66B;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+.wrap{max-width:1300px;margin:0 auto;display:flex;flex-direction:column;gap:64px}
+h1,h2,h3{text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.02em;font-weight:600;line-height:1.1}
+h2{font-size:24px;letter-spacing:-.01em;font-weight:600}
+h3{font-size:15px;font-weight:600}
+p{margin:0;max-width:68ch}
+.eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lead{color:var(--muted);font-size:17px}
+header.top{display:flex;flex-direction:column;gap:14px}
+.took{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.took div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.took b{font-size:12px;font-family:var(--font-mono);letter-spacing:.06em;text-transform:uppercase}
+.took span{color:var(--muted)}
+.rec{border-left:3px solid var(--hi);padding:4px 0 4px 14px;display:flex;flex-direction:column;gap:4px}
+nav.jump{display:flex;flex-wrap:wrap;gap:8px}
+nav.jump a{color:var(--fg);text-decoration:none;border:1px solid var(--line);padding:6px 12px;border-radius:999px;font-size:14px;background:var(--surface)}
+nav.jump a:hover{border-color:var(--fg)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+section.dir{display:flex;flex-direction:column;gap:22px;border-top:1px solid var(--line);padding-top:32px}
+.dir-head{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px}
+@media (max-width:760px){.dir-head{grid-template-columns:1fr}}
+.dir-head .l{display:flex;flex-direction:column;gap:8px}
+.dir-head .r{display:flex;flex-direction:column;gap:10px;color:var(--muted);font-size:14px}
+.dir-head ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.badge{align-self:flex-start;font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:5px;background:var(--fg);color:var(--bg)}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.sw{width:28px;height:28px;border-radius:6px;border:1px solid var(--line)}
+.phones{display:flex;gap:18px;overflow-x:auto;padding:8px 4px 18px;scroll-snap-type:x mandatory}
+.phone-col{display:flex;flex-direction:column;gap:10px;flex:0 0 auto;scroll-snap-align:start}
+.phone-col .cap{font-size:13px;color:var(--muted);max-width:300px;padding-left:8px}
+.phone-col .cap b{color:var(--fg);font-weight:600}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.notes .g{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.notes .g p{color:var(--muted)}
+.replay{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:5px 12px;cursor:pointer;align-self:flex-start}
+
+/* =================== PHONE BASE =================== */
+.ph{width:300px;height:620px;border-radius:40px;overflow:hidden;position:relative;flex:0 0 auto;
+  box-shadow:0 0 0 1px rgba(0,0,0,.10),0 0 0 7px #111,0 0 0 8px #333,0 24px 48px -16px rgba(0,0,0,.45);margin:8px}
+.ph .scr{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--ground);color:var(--ink);font-family:var(--f-body);font-size:13px;line-height:1.4;overflow:hidden}
+.ph .scr:before{content:"";position:absolute;inset:0;background:var(--ground-tex,none);pointer-events:none;z-index:0}
+.ph .scr>*{position:relative;z-index:1}
+.ph .top{background:var(--top-bg,transparent);color:var(--top-ink,var(--ink));position:relative;padding-bottom:var(--top-pb,0px);flex:0 0 auto}
+.ph .top:before{content:"";position:absolute;inset:0;background:var(--top-tex,none);pointer-events:none}
+.ph .top>*{position:relative}
+.ph .status{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 26px 0 30px;font-size:12px;font-weight:600;font-family:-apple-system,system-ui,sans-serif}
+.ph .status svg{height:10px}
+.ph .appbar{display:flex;align-items:center;gap:10px;padding:2px 16px 10px;min-height:40px}
+.ph .h-title{font-family:var(--f-disp);font-weight:var(--w-disp);font-size:24px;letter-spacing:var(--ls-disp);line-height:1.05;flex:1;font-stretch:var(--fs-disp,100%)}
+.ph .h-sm{font-family:var(--f-disp);font-weight:var(--w-disp);font-size:16px;letter-spacing:var(--ls-disp);flex:1;font-stretch:var(--fs-disp,100%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph .ib{width:34px;height:34px;border-radius:var(--r-btn);display:grid;place-items:center;background:var(--ib-bg);color:currentColor;flex:0 0 auto;box-shadow:var(--sh-btn,none)}
+.ph .ib svg{width:17px;height:17px}
+.ph .body{flex:1 1 auto;display:flex;flex-direction:column;gap:12px;padding:var(--body-pt,16px) 14px 14px;background:var(--body-bg,transparent);border-radius:var(--body-r,0) var(--body-r,0) 0 0;margin-top:var(--body-mt,0);overflow:hidden;min-height:0;position:relative}
+.ph .lbl{font-family:var(--f-lbl);font-size:var(--s-lbl,10.5px);letter-spacing:var(--ls-lbl);text-transform:var(--tt-lbl);color:var(--muted);font-weight:var(--w-lbl,500)}
+.ph .m{font-family:var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:var(--ls-num,0);font-weight:var(--w-num,500);white-space:nowrap}
+.ph .pos{color:var(--pos)} .ph .neg{color:var(--neg)}
+.ph .hero-w{margin:0 14px;filter:var(--hero-filter,none)}
+.ph .hero{padding:var(--hero-p,16px);background:var(--hero-bg);color:var(--hero-ink);border-radius:var(--r-hero);box-shadow:var(--sh-hero,none);position:relative;overflow:hidden;display:flex;flex-direction:column;gap:6px;border:var(--hero-bd,0)}
+.ph .hero:before{content:"";position:absolute;inset:0;background:var(--hero-tex,none);pointer-events:none}
+.ph .hero>*{position:relative}
+.ph .hero .lbl{color:var(--hero-muted)}
+.ph .hero-num{font-family:var(--f-hero);font-weight:var(--w-hero);font-size:var(--s-hero,42px);letter-spacing:var(--ls-hero);line-height:.95;font-variant-numeric:tabular-nums;font-stretch:var(--fs-hero,100%);color:var(--hero-num-c,inherit)}
+.ph .hero-num .cur{font-size:.55em;vertical-align:.55em;margin-right:1px;opacity:.75}
+.ph .hero-num .dec{font-size:.5em;opacity:.6}
+.ph .hero-num .sg{color:var(--hero-sign,inherit)}
+.ph .hero-sub{font-size:12.5px;color:var(--hero-muted)}
+.ph .hero-sub b{color:var(--hero-ink);font-weight:600}
+.ph .hero-row{display:flex;gap:8px;margin-top:6px}
+.ph .torn{-webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 7px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/10px 7px repeat-x;mask:linear-gradient(#000 0 0) top/100% calc(100% - 7px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/10px 7px repeat-x;padding-bottom:20px!important}
+.ph .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:var(--r-btn);font-weight:600;font-size:13px;background:var(--btn2-bg);color:var(--btn2-ink);box-shadow:var(--sh-btn,none);border:var(--btn2-bd,0);font-family:var(--f-btn,var(--f-body));letter-spacing:var(--ls-btn,0);text-transform:var(--tt-btn,none);white-space:nowrap}
+.ph .btn.pri{background:var(--btn-bg);color:var(--btn-ink);border:0}
+.ph .btn svg{width:15px;height:15px}
+.ph .hero .btn{background:var(--hero-btn-bg);color:var(--hero-btn-ink);border:0}
+.ph .hero .btn.pri{background:var(--hero-btnp-bg);color:var(--hero-btnp-ink)}
+.ph .cta{margin:0 14px 22px;height:48px;font-size:14.5px;display:flex;flex:0 0 auto}
+.ph .card{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--sh-card,none);border:var(--bd-card,0);position:relative}
+.ph .sec{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px}
+.ph .row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:var(--row-bd)}
+.ph .row:last-child{border-bottom:0}
+.ph .row .main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ph .row .t{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph .row .s{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph .row .r{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.ph .tile{width:36px;height:36px;border-radius:var(--r-tile);background:var(--tile-bg);color:var(--tile-ink);display:grid;place-items:center;font-family:var(--f-tile,var(--f-disp));font-weight:700;font-size:12px;letter-spacing:.02em;flex:0 0 auto;box-shadow:var(--sh-tile,none);border:var(--tile-bd,0)}
+.ph .ln{display:flex;align-items:baseline;gap:6px;padding:2.5px 0}
+.ph .ln .k{white-space:nowrap}
+.ph .ln .dots{flex:1;border-bottom:var(--leader);transform:translateY(-3px);min-width:8px}
+.ph .ln.tot{font-weight:600}
+.ph .rule{border-top:var(--rule);margin:4px 0}
+.ph .rule2{border-top:var(--rule2);margin:4px 0}
+.ph .av{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;background:var(--av-bg);color:var(--av-ink);font-family:var(--f-disp);font-weight:800;font-size:10px;flex:0 0 auto;box-shadow:0 0 0 2px var(--av-ring)}
+.ph .av.me{background:var(--av-me-bg);color:var(--av-me-ink)}
+.ph .avs{display:flex}.ph .avs .av+.av{margin-left:-6px}
+.ph .bal{display:grid;grid-template-columns:44px 1fr 1fr 62px;align-items:center;height:26px;font-size:12px}
+.ph .bal .nm{font-weight:500}
+.ph .bal .L{display:flex;justify-content:flex-end;height:100%;align-items:center;border-right:var(--axis)}
+.ph .bal .R{display:flex;height:100%;align-items:center}
+.ph .bal .bn{height:var(--bar-h,10px);background:var(--neg-bar);border-radius:var(--bar-r) 0 0 var(--bar-r)}
+.ph .bal .bp{height:var(--bar-h,10px);background:var(--pos-bar);border-radius:0 var(--bar-r) var(--bar-r) 0}
+.ph .bal .m{text-align:right;font-size:12px}
+.ph .bal.done{color:var(--muted)}
+.ph .bal-head{display:grid;grid-template-columns:44px 1fr 1fr 62px;font-size:10px;color:var(--muted);font-family:var(--f-lbl);letter-spacing:var(--ls-lbl);text-transform:var(--tt-lbl)}
+.ph .bal-head span:nth-child(2){text-align:right;padding-right:6px}
+.ph .bal-head span:nth-child(3){padding-left:6px}
+.ph .seg{display:flex;background:var(--seg-bg);border-radius:var(--r-btn);padding:3px;gap:2px;box-shadow:var(--sh-seg,none)}
+.ph .seg span{flex:1;text-align:center;padding:6px 4px;border-radius:calc(var(--r-btn) - 3px);font-size:12px;color:var(--muted);font-weight:500}
+.ph .seg span.on{background:var(--seg-on);color:var(--seg-on-ink);box-shadow:var(--sh-seg-on,0 1px 2px rgba(0,0,0,.1))}
+.ph .chips{display:flex;gap:5px;flex-wrap:wrap}
+.ph .chip{display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;background:var(--chip-on);color:var(--chip-on-ink);font-size:12px;font-weight:600;box-shadow:inset 0 0 0 1.5px var(--chip-on-bd,transparent)}
+.ph .chip svg{width:13px;height:13px}
+.ph .chip.off{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line);text-decoration:line-through;font-weight:500}
+.ph .meta{display:flex;gap:6px}
+.ph .meta span{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:6px 10px;border-radius:999px;background:var(--meta-bg);color:var(--meta-ink);box-shadow:inset 0 0 0 1px var(--meta-bd,transparent)}
+.ph .meta svg{width:13px;height:13px}
+.ph .rcpt-w{filter:var(--rcpt-filter,none)}
+.ph .rcpt{background:var(--rcpt-bg);color:var(--rcpt-ink);font-family:var(--f-rcpt);font-size:var(--s-rcpt,11.5px);padding:10px 14px;border-radius:var(--r-rcpt);position:relative;border:var(--rcpt-bd,0)}
+.ph .rcpt:before{content:"";position:absolute;inset:0;background:var(--rcpt-tex,none);pointer-events:none;border-radius:inherit}
+.ph .rcpt>*{position:relative}
+.ph .rcpt .m{font-family:var(--f-rcpt)}
+.ph .rcpt .ln{padding:1.5px 0}
+.ph .rcpt .hd{font-family:var(--f-rcpt);text-transform:uppercase;letter-spacing:.06em;font-size:10px;color:var(--muted);margin-bottom:4px;display:flex;justify-content:space-between}
+.ph .rcpt .stamp{position:absolute}
+.ph .stamp{right:14px;border:2px solid var(--stamp);color:var(--stamp);padding:3px 9px;transform:rotate(-11deg);letter-spacing:.14em;font-size:15px;font-family:var(--f-rcpt);text-transform:uppercase;line-height:1.15;text-align:center;opacity:.9}
+.ph .tr{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:var(--row-bd)}
+.ph .tr:last-child{border-bottom:0}
+.ph .tr .arr{width:15px;height:15px;color:var(--muted)}
+.ph .tr .who{flex:1;font-size:13px;font-weight:500}
+.ph .tr.mine{background:var(--mine-bg)}
+.ph .tr.mine:first-child{border-radius:var(--r-card) var(--r-card) 0 0}
+.ph .tr.mine .who{font-weight:700}
+.ph .tr.done .who{color:var(--muted)}
+.ph .paid{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border-radius:4px;color:var(--paid-ink);background:var(--paid-bg);border:var(--paid-bd,0);transform:var(--paid-rot,none);font-family:var(--f-lbl)}
+.ph .prog{height:6px;border-radius:3px;background:var(--prog-bg);overflow:hidden}
+.ph .prog i{display:block;height:100%;width:33%;background:var(--prog-fg);border-radius:3px}
+.ph .alias{display:flex;align-items:center;gap:10px;padding:9px 12px}
+.ph .alias .main{flex:1;display:flex;flex-direction:column}
+.ph .alias .main .m{font-size:13px}
+.ph .amt{display:flex;align-items:baseline;gap:8px}
+.ph .caret{display:inline-block;width:3px;height:.75em;background:var(--caret);margin-left:3px;vertical-align:-.02em}
+@media (prefers-reduced-motion:no-preference){.ph .caret{animation:blink 1s steps(1) infinite}}
+@keyframes blink{50%{opacity:0}}
+.ph .field{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.ph .field .lab{font-size:11.5px;color:var(--muted);width:30px}
+.ph .field .val{flex:1;font-weight:600;font-size:14px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 12px}
+.ph .keys span{height:44px;display:grid;place-items:center;border-radius:var(--r-key);background:var(--key-bg);font-family:var(--f-num);font-size:19px;color:var(--ink);box-shadow:var(--sh-key,none)}
+.ph .keys span.fn{background:transparent;box-shadow:none;font-size:17px;color:var(--muted)}
+.ph .link{color:var(--link);font-weight:600;font-size:12.5px;display:inline-flex;align-items:center;gap:4px}
+.ph .tabbar{flex:0 0 auto;display:flex;justify-content:space-around;align-items:flex-start;height:74px;padding:10px 30px 0;background:var(--tab-bg);border-top:var(--tab-bd);box-shadow:var(--tab-sh,none);position:relative;z-index:2}
+.ph .tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--tab-ink);width:60px;font-weight:500;font-family:var(--f-tab,var(--f-body));letter-spacing:var(--ls-tab,0);text-transform:var(--tt-tab,none)}
+.ph .tab svg{width:22px;height:22px}
+.ph .tab.on{color:var(--tab-on)}
+.ph .fab{position:absolute;right:16px;bottom:30px;z-index:4;height:52px;padding:0 20px 0 16px;border-radius:var(--r-add);background:var(--add-bg);color:var(--add-ink);display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;box-shadow:var(--sh-add,0 8px 18px -8px rgba(0,0,0,.5))}
+.ph .fab svg{width:18px;height:18px}
+.ph .home-ind{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:110px;height:4px;border-radius:2px;background:var(--ink);opacity:.85;z-index:5}
+.ph .fade-b{position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,var(--fade-c));z-index:3;pointer-events:none}
+.ph .sheet-grab{width:36px;height:5px;border-radius:3px;background:currentColor;opacity:.3;margin:6px auto 2px}
+.ph .sh-dim{position:absolute;inset:0;background:var(--dim,rgba(20,20,15,.5));z-index:2}
+.ph .sheet{position:absolute;inset:44px 0 0 0;background:var(--sheet-bg);border-radius:var(--r-sheet) var(--r-sheet) 0 0;display:flex;flex-direction:column;z-index:3;box-shadow:0 -10px 30px rgba(0,0,0,.2);overflow:hidden}
+.ph .sheet:before{content:"";position:absolute;inset:0;background:var(--ground-tex,none);pointer-events:none}
+.ph .sheet>*{position:relative}
+.ph .sheet-top{background:var(--sheet-top-bg,transparent);color:var(--sheet-top-ink,var(--ink));padding-bottom:var(--sheet-top-pb,4px);position:relative}
+.ph .sheet-top:before{content:"";position:absolute;inset:0;background:var(--top-tex,none);pointer-events:none;opacity:var(--sheet-tex-o,0)}
+.ph .sheet-top>*{position:relative}
+.ph .sheet-top .amt .hero-num{color:var(--sheet-top-ink,var(--ink))}
+.ph .cur-chip{font-family:var(--f-lbl);font-size:11px;padding:3px 7px;border-radius:6px;font-weight:600;letter-spacing:.04em;align-self:center;background:var(--cur-bg);color:var(--cur-ink)}
+.ph .sheet-top .link.mut{color:var(--sheet-top-mut,var(--muted))}
+.ph .sheet .body{--body-mt:var(--sheet-body-mt,0px);--body-r:var(--sheet-body-r,0px);--body-bg:var(--sheet-body-bg,transparent);--body-pt:var(--sheet-body-pt,8px);gap:10px;flex:0 1 auto}
+.ph .sheet .spacer{flex:1}
+.ph .step{font-family:var(--f-lbl);font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.6}
+@media (prefers-reduced-motion:no-preference){
+  .ph .feed .rcpt-w{animation:feed 1.6s cubic-bezier(.2,.8,.2,1) both;animation-delay:.3s}
+  .ph .feed .stamp{animation:stamp .35s cubic-bezier(.3,1.6,.5,1) both;animation-delay:1.9s}
+}
+@keyframes feed{from{clip-path:inset(0 0 100% 0);transform:translateY(-30px)}to{clip-path:inset(0 0 -20px 0);transform:none}}
+@keyframes stamp{from{opacity:0;transform:rotate(-11deg) scale(1.8)}to{opacity:.9;transform:rotate(-11deg) scale(1)}}
+.ph .slot{height:8px;margin:0 22px -4px;border-radius:4px;background:var(--slot-bg,transparent);box-shadow:var(--slot-sh,none);position:relative;z-index:2}
+
+/* =================== THEME 1 · LEDGER =================== */
+.t1{
+  --ground:#E8E8E3; --ground-tex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --surface:#FCFCF9; --ink:#191A17; --muted:#6F706A; --line:#D3D3CB; --fade-c:#E8E8E3;
+  --pos:#24734A; --neg:#C2362A; --pos-bar:#24734A; --neg-bar:repeating-linear-gradient(-45deg,#C2362A 0 2px,#E8B7B1 2px 4px);
+  --f-body:"Instrument Sans",system-ui,sans-serif; --f-disp:"Schibsted Grotesk",system-ui,sans-serif; --w-disp:800; --ls-disp:-.03em;
+  --f-num:"Fragment Mono",ui-monospace,monospace; --ls-num:-.01em; --w-num:400;
+  --f-lbl:"Fragment Mono",ui-monospace,monospace; --ls-lbl:.06em; --tt-lbl:uppercase; --s-lbl:10px;
+  --f-hero:"Schibsted Grotesk",sans-serif; --w-hero:900; --ls-hero:-.05em; --s-hero:46px;
+  --hero-bg:#FCFCF9; --hero-ink:#191A17; --hero-muted:#6F706A; --r-hero:4px; --hero-filter:drop-shadow(0 1px 0 rgba(0,0,0,.06)) drop-shadow(0 10px 14px rgba(0,0,0,.12));
+  --hero-btn-bg:#ECECE6; --hero-btn-ink:#191A17; --hero-btnp-bg:#191A17; --hero-btnp-ink:#FCFCF9; --hero-sign:#C2362A;
+  --r-btn:8px; --btn-bg:#191A17; --btn-ink:#FCFCF9; --btn2-bg:#FCFCF9; --btn2-ink:#191A17; --btn2-bd:1px solid #CFCFC7;
+  --r-card:6px; --sh-card:0 1px 0 rgba(0,0,0,.05),0 6px 14px -10px rgba(0,0,0,.25); --row-bd:1px dashed #D3D3CB;
+  --r-tile:4px; --tile-bg:#FCFCF9; --tile-ink:#191A17; --tile-bd:1.5px solid #191A17; --f-tile:"Fragment Mono",monospace;
+  --leader:1px dotted #9A9B94; --rule:1px dashed #BDBDB5; --rule2:3px double #191A17;
+  --av-bg:#FCFCF9; --av-ink:#191A17; --av-ring:#191A17; --av-me-bg:#191A17; --av-me-ink:#FCFCF9;
+  --axis:1.5px solid #191A17; --bar-r:1px; --bar-h:11px;
+  --seg-bg:#E2E2DB; --seg-on:#FCFCF9; --seg-on-ink:#191A17;
+  --chip-on:#FCFCF9; --chip-on-ink:#191A17; --chip-on-bd:#191A17;
+  --meta-bg:#FCFCF9; --meta-ink:#191A17; --meta-bd:#CFCFC7;
+  --rcpt-bg:#FCFCF9; --rcpt-ink:#191A17; --f-rcpt:"Fragment Mono",monospace; --r-rcpt:3px; --rcpt-filter:drop-shadow(0 1px 0 rgba(0,0,0,.06)) drop-shadow(0 8px 12px rgba(0,0,0,.12)); --stamp:#C2362A;
+  --mine-bg:#F1F1EA; --paid-ink:#C2362A; --paid-bg:transparent; --paid-bd:1.5px solid #C2362A; --paid-rot:rotate(-8deg);
+  --prog-bg:#E2E2DB; --prog-fg:#191A17; --link:#191A17;
+  --tab-bg:#FCFCF9; --tab-bd:1px solid #D3D3CB; --tab-ink:#8A8B84; --tab-on:#191A17; --r-add:10px; --add-bg:#191A17; --add-ink:#FCFCF9;
+  --f-tab:"Fragment Mono",monospace; --ls-tab:.04em; --tt-tab:uppercase;
+  --ib-bg:#FCFCF9; --sh-btn:0 1px 0 rgba(0,0,0,.06);
+  --sheet-bg:#F3F2EC; --r-sheet:18px; --key-bg:#FCFCF9; --r-key:6px; --sh-key:0 1px 0 rgba(0,0,0,.08),0 0 0 1px rgba(0,0,0,.05); --caret:#C2362A; --cur-bg:#E2E2DB; --cur-ink:#191A17;
+}
+/* =================== THEME 2 · STATEMENT =================== */
+.t2{
+  --ground:#E3E6E8; --surface:#FFFFFF; --ink:#0E1013; --muted:#6A7078; --line:#DCE0E4; --fade-c:#E3E6E8;
+  --pos:#0F8A5F; --neg:#D4412B; --pos-bar:#0F8A5F; --neg-bar:#D4412B;
+  --f-body:"Geist",system-ui,sans-serif; --f-disp:"Schibsted Grotesk",sans-serif; --w-disp:900; --ls-disp:-.04em;
+  --f-num:"Geist Mono",ui-monospace,monospace; --ls-num:-.02em; --w-num:500;
+  --f-lbl:"Geist",sans-serif; --ls-lbl:.01em; --tt-lbl:none; --s-lbl:11.5px; --w-lbl:500;
+  --f-hero:"Schibsted Grotesk",sans-serif; --w-hero:900; --ls-hero:-.055em; --s-hero:50px;
+  --hero-bg:#111316; --hero-ink:#FFFFFF; --hero-muted:#A3A9B3; --r-hero:20px;
+  --hero-tex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --sh-hero:0 14px 24px -16px rgba(12,15,21,.6),inset 0 1px 0 rgba(255,255,255,.07);
+  --hero-btn-bg:rgba(255,255,255,.12); --hero-btn-ink:#fff; --hero-btnp-bg:#FFFFFF; --hero-btnp-ink:#0E1013; --hero-num-c:#fff; --hero-sign:#FF8A73;
+  --r-btn:12px; --btn-bg:#0E1013; --btn-ink:#fff; --btn2-bg:#fff; --btn2-ink:#0E1013; --sh-btn:0 1px 2px rgba(14,16,19,.08),0 0 0 1px rgba(14,16,19,.06);
+  --r-card:16px; --sh-card:0 1px 2px rgba(14,16,19,.05),0 0 0 1px rgba(14,16,19,.04),0 12px 24px -16px rgba(14,16,19,.25); --row-bd:1px solid #EEF0F2;
+  --r-tile:11px; --tile-bg:#EEF1F4; --tile-ink:#0E1013; --sh-tile:inset 0 0 0 1px rgba(14,16,19,.06);
+  --leader:1px dotted #B8BEC5; --rule:1px dashed #C9CED4; --rule2:1.5px solid #0E1013;
+  --av-bg:#E6EAEE; --av-ink:#0E1013; --av-ring:#fff; --av-me-bg:#2448FF; --av-me-ink:#fff;
+  --axis:1.5px solid #0E1013; --bar-r:5px; --bar-h:12px;
+  --seg-bg:#EEF1F4; --seg-on:#fff; --seg-on-ink:#0E1013;
+  --chip-on:#EEF2FF; --chip-on-ink:#1B36C7; --chip-on-bd:#C9D3FF;
+  --meta-bg:#fff; --meta-ink:#0E1013; --meta-bd:#E1E4E8;
+  --rcpt-bg:#FCFCFA; --rcpt-ink:#0E1013; --f-rcpt:"Geist Mono",monospace; --r-rcpt:3px; --s-rcpt:11.5px; --rcpt-filter:drop-shadow(0 1px 1px rgba(14,16,19,.08)) drop-shadow(0 10px 14px rgba(14,16,19,.12)); --stamp:#0F8A5F;
+  --mine-bg:#EEF2FF; --paid-ink:#0F8A5F; --paid-bg:#E3F4EC; --prog-bg:rgba(255,255,255,.15); --prog-fg:#fff; --link:#2448FF;
+  --tab-bg:rgba(255,255,255,.92); --tab-bd:1px solid #E1E4E8; --tab-ink:#8A9099; --tab-on:#0E1013; --r-add:16px; --add-bg:#0E1013; --add-ink:#fff; --sh-add:inset 0 1px 0 rgba(255,255,255,.15),0 8px 16px -8px rgba(14,16,19,.6);
+  --ib-bg:#fff;
+  --sheet-bg:#F3F5F6; --r-sheet:24px; --key-bg:#fff; --r-key:10px; --sh-key:0 1px 1px rgba(14,16,19,.08),0 0 0 1px rgba(14,16,19,.04); --caret:#2448FF; --cur-bg:#E6EAEE; --cur-ink:#0E1013;
+}
+/* =================== THEME 3 · LAYER =================== */
+.t3{
+  --ground:#F4F3EE; --surface:#FFFFFF; --ink:#0D1B33; --muted:#67718A; --line:#E2E3E0; --fade-c:#F4F3EE;
+  --pos:#177A55; --neg:#C8432E; --pos-bar:#2E9C70; --neg-bar:#E26A4E;
+  --top-bg:#0D2A4A; --top-ink:#fff;
+  --top-tex:radial-gradient(80% 90% at 100% 0%,rgba(255,214,107,.16),transparent 60%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --top-pb:34px; --body-mt:-22px; --body-r:26px; --body-bg:#F4F3EE; --body-pt:16px;
+  --f-body:"Archivo",system-ui,sans-serif; --f-disp:"Archivo",sans-serif; --w-disp:800; --ls-disp:-.015em; --fs-disp:125%;
+  --f-num:"Fragment Mono",ui-monospace,monospace; --ls-num:-.01em; --w-num:400;
+  --f-lbl:"Fragment Mono",monospace; --ls-lbl:.05em; --tt-lbl:uppercase; --s-lbl:10px; --w-lbl:400;
+  --f-hero:"Archivo",sans-serif; --w-hero:800; --ls-hero:-.02em; --s-hero:46px; --fs-hero:125%;
+  --hero-bg:transparent; --hero-ink:#fff; --hero-muted:#AFC0D6; --r-hero:0; --hero-p:6px 2px 0; --hero-sign:#FFB4A3;
+  --hero-btn-bg:rgba(255,255,255,.14); --hero-btn-ink:#fff; --hero-btnp-bg:#FFD66B; --hero-btnp-ink:#0D1B33;
+  --r-btn:999px; --btn-bg:#0D2A4A; --btn-ink:#fff; --btn2-bg:#fff; --btn2-ink:#0D1B33; --btn2-bd:1px solid #E2E3E0;
+  --r-card:20px; --sh-card:0 1px 0 rgba(13,27,51,.04),0 10px 24px -18px rgba(13,27,51,.35); --row-bd:1px solid #F0EFEA;
+  --r-tile:12px; --tile-bg:#E9ECF2; --tile-ink:#0D2A4A; --f-tile:"Archivo",sans-serif;
+  --leader:1px dotted #B4B9C4; --rule:1px dashed #C9CCD3; --rule2:3px double #0D1B33;
+  --av-bg:#DDE6F2; --av-ink:#0D2A4A; --av-ring:#fff; --av-me-bg:#FFD66B; --av-me-ink:#0D1B33;
+  --axis:2px solid #0D1B33; --bar-r:6px; --bar-h:13px;
+  --seg-bg:#EAE9E3; --seg-on:#fff; --seg-on-ink:#0D1B33;
+  --chip-on:#fff; --chip-on-ink:#0D2A4A; --chip-on-bd:#0D2A4A;
+  --meta-bg:rgba(255,255,255,.12); --meta-ink:#fff; --meta-bd:rgba(255,255,255,.18);
+  --rcpt-bg:#FFFFFF; --rcpt-ink:#0D1B33; --f-rcpt:"Fragment Mono",monospace; --r-rcpt:2px; --s-rcpt:11.5px; --rcpt-filter:drop-shadow(0 1px 0 rgba(13,27,51,.05)) drop-shadow(0 12px 14px rgba(13,27,51,.14)); --stamp:#177A55;
+  --rcpt-tex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --mine-bg:#FFF6DA; --paid-ink:#177A55; --paid-bg:#DDF2E7; --prog-bg:rgba(255,255,255,.18); --prog-fg:#FFD66B; --link:#0D2A4A;
+  --tab-bg:#fff; --tab-bd:0; --tab-sh:0 -8px 20px -14px rgba(13,27,51,.4); --tab-ink:#8C94A6; --tab-on:#0D2A4A; --r-add:999px; --add-bg:#FFD66B; --add-ink:#0D1B33; --sh-add:0 10px 20px -10px rgba(13,27,51,.6),inset 0 -2px 0 rgba(13,27,51,.12);
+  --ib-bg:rgba(255,255,255,.14);
+  --sheet-bg:#F4F3EE; --r-sheet:26px; --sheet-top-bg:#0D2A4A; --sheet-top-ink:#fff; --sheet-top-mut:#AFC0D6; --sheet-top-pb:30px; --sheet-tex-o:1;
+  --sheet-body-mt:-20px; --sheet-body-r:22px; --sheet-body-bg:#F4F3EE; --sheet-body-pt:14px;
+  --key-bg:#fff; --r-key:12px; --sh-key:0 1px 0 rgba(13,27,51,.06),0 0 0 1px rgba(13,27,51,.04); --caret:#FFD66B; --cur-bg:rgba(255,255,255,.14); --cur-ink:#fff;
+  --slot-bg:#061628; --slot-sh:inset 0 2px 3px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.1);
+}
+.t3 .top .ib{color:#fff}
+.t3 .hero-w{margin:0 18px}
+.t3 .settle{--top-pb:30px}
+.t3 .sheet-top .link{color:#FFD66B}
+.t3 .h-sm{font-stretch:106%}
+/* =================== THEME 4 · DEVICE =================== */
+.t4{
+  --ground:linear-gradient(180deg,#DCDDD8,#CFD0CB); --ground-tex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --surface:#F3F3F0; --ink:#121311; --muted:#6C6D68; --line:#C4C5BF; --fade-c:#CFD0CB;
+  --pos:#1E7B4A; --neg:#D2401A; --pos-bar:#1E7B4A; --neg-bar:repeating-linear-gradient(90deg,#D2401A 0 3px,transparent 3px 4px);
+  --f-body:"Hanken Grotesk",system-ui,sans-serif; --f-disp:"Hanken Grotesk",sans-serif; --w-disp:700; --ls-disp:-.025em;
+  --f-num:"Martian Mono",ui-monospace,monospace; --ls-num:-.03em; --w-num:400;
+  --f-lbl:"Martian Mono",monospace; --ls-lbl:.04em; --tt-lbl:uppercase; --s-lbl:9px;
+  --f-hero:"Doto",monospace; --w-hero:900; --ls-hero:-.02em; --s-hero:50px;
+  --hero-bg:#141513; --hero-ink:#F3F3F0; --hero-muted:#8D8E87; --r-hero:16px; --hero-num-c:#EDEBDD; --hero-sign:#FF6A3D;
+  --hero-tex:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.2px) 0 0/4px 4px;
+  --sh-hero:inset 0 2px 6px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.7),0 -1px 0 rgba(0,0,0,.15); --hero-bd:3px solid #2A2B28;
+  --hero-btn-bg:#2A2B28; --hero-btn-ink:#F3F3F0; --hero-btnp-bg:#EDEBDD; --hero-btnp-ink:#121311;
+  --r-btn:10px; --btn-bg:#121311; --btn-ink:#F3F3F0; --btn2-bg:linear-gradient(#FAFAF8,#E9E9E5); --btn2-ink:#121311;
+  --sh-btn:0 1px 0 #fff inset,0 1px 2px rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.08);
+  --r-card:14px; --sh-card:inset 0 1px 0 #fff,0 1px 2px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06); --row-bd:1px solid #E1E1DC;
+  --r-tile:8px; --tile-bg:#141513; --tile-ink:#EDEBDD; --f-tile:"Doto",monospace; --sh-tile:inset 0 1px 3px rgba(0,0,0,.6);
+  --leader:1px dotted #A5A69F; --rule:1px dashed #BDBDB6; --rule2:2px solid #121311;
+  --av-bg:#DADAD4; --av-ink:#121311; --av-ring:#F3F3F0; --av-me-bg:#121311; --av-me-ink:#EDEBDD;
+  --axis:1.5px solid #121311; --bar-r:2px; --bar-h:10px;
+  --seg-bg:#DADAD4; --seg-on:linear-gradient(#FFFFFF,#F0F0EC); --seg-on-ink:#121311; --sh-seg:inset 0 1px 2px rgba(0,0,0,.15);
+  --chip-on:linear-gradient(#FFFFFF,#EEEEEA); --chip-on-ink:#121311; --chip-on-bd:rgba(0,0,0,.18);
+  --meta-bg:linear-gradient(#FAFAF8,#E9E9E5); --meta-ink:#121311; --meta-bd:rgba(0,0,0,.1);
+  --rcpt-bg:#FBFBF8; --rcpt-ink:#121311; --f-rcpt:"Martian Mono",monospace; --s-rcpt:10.5px; --r-rcpt:3px; --rcpt-filter:drop-shadow(0 1px 1px rgba(0,0,0,.2)) drop-shadow(0 8px 10px rgba(0,0,0,.12)); --stamp:#D2401A;
+  --mine-bg:#FFE9DF; --paid-ink:#121311; --paid-bg:#C8F0D2; --prog-bg:#2A2B28; --prog-fg:#EDEBDD; --link:#D2401A;
+  --tab-bg:linear-gradient(#F6F6F3,#E9E9E5); --tab-bd:1px solid #C4C5BF; --tab-ink:#7A7B75; --tab-on:#121311; --r-add:14px; --add-bg:#FF5A1F; --add-ink:#121311; --sh-add:inset 0 1px 0 rgba(255,255,255,.35),0 2px 0 #B8380F,0 8px 14px -6px rgba(0,0,0,.4);
+  --f-tab:"Martian Mono",monospace; --ls-tab:.02em; --tt-tab:uppercase;
+  --ib-bg:linear-gradient(#FAFAF8,#E9E9E5);
+  --sheet-bg:#E4E4E0; --r-sheet:20px; --key-bg:linear-gradient(#FFFFFF,#ECECE8); --r-key:10px; --sh-key:0 1px 0 #fff inset,0 2px 0 #B9BAB4,0 3px 4px rgba(0,0,0,.15); --caret:#FF5A1F; --cur-bg:#DADAD4; --cur-ink:#121311;
+}
+.t4 .scr{background:var(--ground)}
+.t4 .hero .btn{font-size:12px}
+.t4 .fab{font-family:"Martian Mono",monospace;font-size:12px;text-transform:uppercase}
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Round 2 · after critique</div>
+  <h1>Split App, round 2</h1>
+  <p class="lead">Two merges of A, B and C from your notes, plus two deeper explorations in the spirit of Wise. Each uses the same screens and navigation, so you compare look and feel only. A separate design critique reviewed the first pass; its fixes are applied below.</p>
+  <div class="rec"><b>Recommendation: 3 · Layer.</b><span style="color:var(--muted)">Wise-like depth from the navy field and overlapping sheet, with the receipt you liked from Tally as its signature: a white mono slip with dotted leaders that prints out of the header to explain the math.</span></div>
+  <div class="took">
+    <div><b>From Tally</b><span>Mono only for numbers and labels. Dotted leaders to every amount. The torn paper slip for the "why".</span></div>
+    <div><b>From Even</b><span>The calm structure, but grounded: tinted ground, overlapping surfaces, shadows. Nothing floats.</span></div>
+    <div><b>From Vaca</b><span>Heavy display type for titles and big numbers. People stay neutral; color only means something.</span></div>
+    <div><b>New</b><span>Three tabs (Groups, Activity, You), an "Add expense" button inside each group, and amount entry with a keypad.</span></div>
+  </div>
+  <nav class="jump" aria-label="Jump to section"><a href="#d3">3 · Layer (recommended)</a><a href="#d1">1 · Ledger</a><a href="#d2">2 · Statement</a><a href="#d4">4 · Device</a><a href="#critique">What changed after critique</a><a href="#nav">Navigation</a></nav>
+</header>
+
+<section class="dir" id="d3">
+  <div class="dir-head">
+    <div class="l"><span class="badge">Recommended</span><div class="eyebrow">Exploration 3 · Wise-style depth + receipt</div><h2>Layer</h2>
+      <p>A deep navy field holds the headline number; a warm off-white sheet slides over it with the details. Wide, heavy Archivo for the big moments, Fragment Mono for every amount. The "why" is a white thermal slip that prints out of a slot in the header, and gets a stamp when everyone's even.</p></div>
+    <div class="r"><ul><li>Type: Archivo at full width for display · Archivo text · Fragment Mono numbers</li><li>Depth: grain and a warm glow on navy, overlapping sheet, paper slip with a real shadow</li><li>Color: navy, warm white, butter yellow only for "you" and the next action</li></ul>
+      <div class="swatches"><div class="sw" style="background:#0D2A4A"></div><div class="sw" style="background:#F4F3EE"></div><div class="sw" style="background:#FFFFFF"></div><div class="sw" style="background:#FFD66B"></div><div class="sw" style="background:#2E9C70"></div><div class="sw" style="background:#E26A4E"></div></div>
+      <button class="replay" id="replay" type="button">Replay the print</button></div>
+  </div>
+  <div class="phones" data-theme-row="t3"></div>
+</section>
+
+<section class="dir" id="d1">
+  <div class="dir-head">
+    <div class="l"><div class="eyebrow">Merge 1 · Tally-led</div><h2>Ledger</h2>
+      <p>The receipt, made usable. Paper slips on a grainy desk, a heavy grotesk for titles and the big number, mono only where numbers line up. Torn paper for the balance and the "why", and a red stamp when something is paid.</p></div>
+    <div class="r"><ul><li>Type: Schibsted Grotesk 800–900 · Instrument Sans · Fragment Mono</li><li>Depth: paper slips with drop shadow on grain; the sheet is lighter paper over a darker dim</li><li>Color: ink, paper, stamp red; "short" bars are hatched so they read without color</li></ul>
+      <div class="swatches"><div class="sw" style="background:#E8E8E3"></div><div class="sw" style="background:#FCFCF9"></div><div class="sw" style="background:#191A17"></div><div class="sw" style="background:#C2362A"></div><div class="sw" style="background:#24734A"></div></div></div>
+  </div>
+  <div class="phones" data-theme-row="t1"></div>
+</section>
+
+<section class="dir" id="d2">
+  <div class="dir-head">
+    <div class="l"><div class="eyebrow">Merge 2 · Even-led</div><h2>Statement</h2>
+      <p>The calm ledger with weight. A flat, grain-textured black card anchors the top like a bank card; everything else sits in white cards on a cool grey ground. Black is the only primary; cobalt marks "you".</p></div>
+    <div class="r"><ul><li>Type: Schibsted Grotesk 900 · Geist · Geist Mono</li><li>Depth: layered cards with hairline rings and long soft shadows; paper slip for the "why"</li><li>Color: ink, cool greys, cobalt for you, green/red only for balances</li></ul>
+      <div class="swatches"><div class="sw" style="background:#E3E6E8"></div><div class="sw" style="background:#FFFFFF"></div><div class="sw" style="background:#111316"></div><div class="sw" style="background:#2448FF"></div><div class="sw" style="background:#0F8A5F"></div><div class="sw" style="background:#D4412B"></div></div></div>
+  </div>
+  <div class="phones" data-theme-row="t2"></div>
+</section>
+
+<section class="dir" id="d4">
+  <div class="dir-head">
+    <div class="l"><div class="eyebrow">Exploration 4 · tactile</div><h2>Device</h2>
+      <p>The app as a pocket calculator. A recessed dot-matrix display shows the balance in phosphor white, keys are raised, the ground is brushed grey, and receipts print for the "why". The most texture and the most opinion.</p></div>
+    <div class="r"><ul><li>Type: Doto (dot matrix) for the display only · Hanken Grotesk · Martian Mono</li><li>Depth: inset display, embossed keys, printed slips</li><li>Color: aluminium, black display, one orange key</li></ul>
+      <div class="swatches"><div class="sw" style="background:#D6D7D2"></div><div class="sw" style="background:#F3F3F0"></div><div class="sw" style="background:#141513"></div><div class="sw" style="background:#EDEBDD"></div><div class="sw" style="background:#FF5A1F"></div></div></div>
+  </div>
+  <div class="phones" data-theme-row="t4"></div>
+</section>
+
+<section class="dir" id="critique">
+  <div style="display:flex;flex-direction:column;gap:8px"><div class="eyebrow">Critique → changes</div><h2>What changed after critique</h2></div>
+  <div class="notes">
+    <div class="g"><h3>Plain words for balances</h3><p>"You owe $66" and "You're owed $45.20" everywhere. Short/ahead survives only as the labels on the chart.</p></div>
+    <div class="g"><h3>A "why" that adds up</h3><p>Lines are your part of each expense. Then Your share 202, Already paid 136, Left to pay 66. No double negatives.</p></div>
+    <div class="g"><h3>Consistent data</h3><p>Caro has paid Ana, so she shows as settled in the group and Ana is now owed $178. Four people, four avatars.</p></div>
+    <div class="g"><h3>Add expense in two steps</h3><p>Step 1 is the amount with a keypad, plus date, category and group. Step 2 is who paid and who's in, ending in "Add $160.00".</p></div>
+    <div class="g"><h3>Settle has a "how"</h3><p>Ana's payment alias with Copy, then "Mark $66 as paid". Recording the payment is the confirmation.</p></div>
+    <div class="g"><h3>Lighter navigation</h3><p>Three tabs. Adding lives inside the group as a floating button. Pushed screens hide the tab bar.</p></div>
+    <div class="g"><h3>Per direction</h3><p>Ledger: lighter sheet, one tile style, latest activity on home. Statement: flat card, no glow, one primary. Device: phosphor digits, sign color only on the sign.</p></div>
+  </div>
+</section>
+
+<section class="dir" id="nav">
+  <div style="display:flex;flex-direction:column;gap:8px"><div class="eyebrow">Shared by all four</div><h2>Navigation</h2></div>
+  <div class="notes">
+    <div class="g"><h3>Groups</h3><p>Home. Your total, quick split, every group with your number, and the latest change.</p></div>
+    <div class="g"><h3>Activity</h3><p>Everything that changed, newest first, with what it did to you. "Caro marked $112 paid to Ana."</p></div>
+    <div class="g"><h3>You</h3><p>Your name on this device, payment alias, currency, language, backup link, join by link.</p></div>
+    <div class="g"><h3>Add expense</h3><p>A floating button inside a group. From home, Quick split creates a group on the fly.</p></div>
+  </div>
+</section>
+
+</div>
+
+<script>
+const I={
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="15" width="7" height="5" rx="1.5"/><rect x="14" y="15" width="7" height="5" rx="1.5"/></svg>',
+  act:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-3.6 3.8-5.3 7-5.3s6 1.7 7 5.3"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6"/></svg>',
+  arrow:'<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13h6l-1 8 8-10h-6z"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  food:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 0-3 2-3 6v3h3v9"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+  del:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11v14H9l-6-7z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/></svg>'
+};
+const status='<div class="status"><span>9:41</span><svg viewBox="0 0 52 10" fill="currentColor"><rect x="0" y="6" width="3" height="4" rx="1"/><rect x="5" y="4" width="3" height="6" rx="1"/><rect x="10" y="2" width="3" height="8" rx="1"/><rect x="15" y="0" width="3" height="10" rx="1"/><rect x="28" y="0.5" width="20" height="9" rx="2.5" fill="none" stroke="currentColor"/><rect x="30" y="2.5" width="13" height="5" rx="1"/><rect x="49" y="3.5" width="1.6" height="3" rx=".8"/></svg></div>';
+const tabbar=()=>`<nav class="tabbar"><span class="tab on">${I.home}Groups</span><span class="tab">${I.act}Activity</span><span class="tab">${I.me}You</span></nav><div class="home-ind"></div>`;
+const money=(sign,cur,n)=>`<span class="sg">${sign}</span><span class="cur">${cur}</span>${n.split('.')[0]}<span class="dec">.${n.split('.')[1]}</span>`;
+const small=(svg,s)=>svg.replace('<svg',`<svg width="${s}" height="${s}"`);
+
+function sGroups(){return `<div class="scr">
+ <div class="top">${status}
+  <div class="appbar"><div class="h-title">Groups</div><span class="ib">${I.search}</span></div>
+  <div class="hero-w"><div class="hero torn-1">
+    <div class="lbl">Across all groups</div>
+    <div class="hero-num">${money('−','$','20.80')}</div>
+    <div class="hero-sub">You owe <b>$66.00</b> on Bariloche · you're owed <b>$45.20</b> on the flat</div>
+    <div class="hero-row"><span class="btn pri">${I.bolt}Quick split</span><span class="btn">New group</span></div>
+  </div></div>
+ </div>
+ <div class="body">
+  <div class="card">
+   <div class="row"><span class="tile">BA</span><div class="main"><span class="t">Bariloche trip</span><span class="s">4 people · Nov 21–25</span></div><div class="r"><span class="m neg">66.00</span><span class="s">you owe</span></div></div>
+   <div class="row"><span class="tile">FP</span><div class="main"><span class="t">Flat · Palermo</span><span class="s">3 people · monthly</span></div><div class="r"><span class="m pos">45.20</span><span class="s">you're owed</span></div></div>
+   <div class="row"><span class="tile">AS</span><div class="main"><span class="t">Asado Sunday</span><span class="s">7 people · Nov 16</span></div><div class="r"><span class="m" style="color:var(--muted)">—</span><span class="s">settled</span></div></div>
+  </div>
+  <div class="sec"><span class="lbl">Latest</span><span class="link">See all</span></div>
+  <div class="card">
+   <div class="row"><span class="av">C</span><div class="main"><span class="t" style="font-weight:500;font-size:12.5px">Caro paid Ana $112.00</span><span class="s">Bariloche · 2h ago</span></div></div>
+  </div>
+ </div>
+ ${tabbar()}
+</div>`}
+
+function sGroup(){return `<div class="scr">
+ <div class="top">${status}
+  <div class="appbar"><span class="ib">${I.back}</span><div class="h-sm">Bariloche trip</div><span class="avs"><span class="av">A</span><span class="av">B</span><span class="av me">N</span><span class="av">C</span></span><span class="ib">${I.share}</span></div>
+  <div class="hero-w"><div class="hero torn-1">
+    <div class="lbl">You owe</div>
+    <div class="hero-num">${money('','$','66.00')}</div>
+    <div class="hero-sub">Pay <b>Ana $66</b> and you're even.</div>
+    <div class="hero-row"><span class="btn pri">Settle up</span><span class="btn">Why $66?</span></div>
+  </div></div>
+ </div>
+ <div class="body">
+  <div class="card" style="padding:10px 12px 8px;display:flex;flex-direction:column;gap:1px">
+   <div class="bal-head"><span></span><span>short</span><span>ahead</span><span></span></div>
+   <div class="bal"><span class="nm">Ana</span><span class="L"></span><span class="R"><span class="bp" style="width:96%"></span></span><span class="m pos">+178</span></div>
+   <div class="bal"><span class="nm">Bruno</span><span class="L"><span class="bn" style="width:60%"></span></span><span class="R"></span><span class="m neg">−112</span></div>
+   <div class="bal"><span class="nm"><b>You</b></span><span class="L"><span class="bn" style="width:36%"></span></span><span class="R"></span><span class="m neg"><b>−66</b></span></div>
+   <div class="bal done"><span class="nm">Caro</span><span class="L"></span><span class="R"></span><span class="m">settled</span></div>
+  </div>
+  <div class="sec"><span class="lbl">Expenses</span><span class="lbl m">766.00</span></div>
+  <div class="card">
+   <div class="row"><div class="main"><div class="ln" style="padding:0"><span class="k t">Wine</span><span class="dots"></span><span class="m">36.00</span></div><div class="ln" style="padding:0"><span class="k s">You paid · 3 of 4 in</span><span class="dots" style="opacity:0"></span><span class="m pos" style="font-size:11px">you +24.00</span></div></div></div>
+   <div class="row"><div class="main"><div class="ln" style="padding:0"><span class="k t">Dinner</span><span class="dots"></span><span class="m">160.00</span></div><div class="ln" style="padding:0"><span class="k s">You + Caro paid · all in</span><span class="dots" style="opacity:0"></span><span class="m pos" style="font-size:11px">you +60.00</span></div></div></div>
+   <div class="row"><div class="main"><div class="ln" style="padding:0"><span class="k t">Gas</span><span class="dots"></span><span class="m">90.00</span></div><div class="ln" style="padding:0"><span class="k s">Bruno paid · 3 of 4 in</span><span class="dots" style="opacity:0"></span><span class="m neg" style="font-size:11px">you −30.00</span></div></div></div>
+  </div>
+  <div class="fade-b"></div>
+ </div>
+ <span class="fab">${I.plus}Add expense</span>
+ <div class="home-ind"></div>
+</div>`}
+
+const bgGroup=`<div class="top">${status}<div class="appbar"><span class="ib">${I.back}</span><div class="h-sm">Bariloche trip</div></div></div>`;
+
+function sAmount(){return `<div class="scr">
+ ${bgGroup}<div class="sh-dim"></div>
+ <div class="sheet">
+  <div class="sheet-top">
+   <div class="sheet-grab"></div>
+   <div class="appbar" style="padding-top:2px;padding-bottom:4px"><span class="link mut">Cancel</span><div class="h-sm" style="text-align:center;font-size:14px">New expense</div><span class="step">1 of 2</span></div>
+   <div style="padding:4px 16px 0;display:flex;flex-direction:column;gap:12px">
+    <div class="amt"><span class="cur-chip">USD</span><span class="hero-num" style="--s-hero:46px">160<span class="caret"></span></span></div>
+    <div class="meta"><span>${I.cal}Today</span><span>${I.food}Food</span><span>Bariloche</span></div>
+   </div>
+  </div>
+  <div class="body">
+   <div class="card"><div class="field"><span class="lab">For</span><span class="val">Dinner at Alto El Fuego</span></div></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="keys" style="margin-bottom:12px"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="fn">.</span><span>0</span><span class="fn">${I.del}</span></div>
+  <span class="btn pri cta">Next: who paid</span>
+ </div>
+ <div class="home-ind"></div>
+</div>`}
+
+function sSplit(){return `<div class="scr">
+ ${bgGroup}<div class="sh-dim"></div>
+ <div class="sheet">
+  <div class="sheet-top">
+   <div class="sheet-grab"></div>
+   <div class="appbar" style="padding-top:2px;padding-bottom:0"><span class="link mut">${small(I.back,16)}Back</span><div class="h-sm" style="text-align:center;font-size:14px">Dinner · $160.00</div><span class="step">2 of 2</span></div>
+  </div>
+  <div class="body">
+   <div class="card" style="padding:8px 12px">
+    <div class="lbl" style="margin-bottom:2px">Who paid</div>
+    <div class="ln"><span class="k" style="display:flex;align-items:center;gap:8px"><span class="av me">N</span>You</span><span class="dots"></span><span class="m">100.00</span></div>
+    <div class="ln"><span class="k" style="display:flex;align-items:center;gap:8px"><span class="av">C</span>Caro</span><span class="dots"></span><span class="m">60.00</span></div>
+    <span class="link" style="margin-top:4px">${small(I.plus,12)}Someone else paid too</span>
+   </div>
+   <div class="card" style="padding:10px 12px;display:flex;flex-direction:column;gap:8px">
+    <div class="lbl">Who's in</div>
+    <div class="chips"><span class="chip">Ana</span><span class="chip">Bruno</span><span class="chip">You</span><span class="chip">Caro</span></div>
+    <div class="seg"><span class="on">Equally</span><span>By item</span><span>Amounts</span></div>
+   </div>
+   <div class="rcpt-w"><div class="rcpt torn-2">
+    <div class="ln"><span class="k">Your part (1 of 4)</span><span class="dots"></span><span class="m">40.00</span></div>
+    <div class="ln"><span class="k">You paid</span><span class="dots"></span><span class="m">100.00</span></div>
+    <div class="rule2"></div>
+    <div class="ln tot"><span class="k">You'll be owed</span><span class="dots"></span><span class="m pos">+60.00</span></div>
+   </div></div>
+  </div>
+  <div class="spacer"></div>
+  <span class="btn pri cta">Add $160.00</span>
+ </div>
+ <div class="home-ind"></div>
+</div>`}
+
+function sSettle(){return `<div class="scr settle">
+ <div class="top">${status}
+  <div class="appbar"><span class="ib">${I.back}</span><div class="h-sm">Settle up</div><span class="lbl" style="color:inherit;opacity:.7">1 of 3 done</span></div>
+  <div class="hero-w"><div class="hero" style="--hero-p:12px 16px;gap:8px">
+   <div class="hero-sub" style="color:inherit;font-size:13.5px">3 payments and Bariloche is even</div>
+   <div class="prog"><i></i></div>
+  </div></div>
+  <div class="slot"></div>
+ </div>
+ <div class="body feed" style="gap:10px">
+  <div class="rcpt-w"><div class="rcpt torn-2">
+   <div class="hd"><span>Why you pay Ana</span><span>Your part</span></div>
+   <div class="ln"><span class="k">Cabin</span><span class="dots"></span><span class="m">120.00</span></div>
+   <div class="ln"><span class="k">Gas</span><span class="dots"></span><span class="m">30.00</span></div>
+   <div class="ln"><span class="k">Dinner</span><span class="dots"></span><span class="m">40.00</span></div>
+   <div class="ln"><span class="k">Wine</span><span class="dots"></span><span class="m">12.00</span></div>
+   <div class="ln" style="border-top:var(--rule);margin-top:3px;padding-top:4px"><span class="k">Your share</span><span class="dots"></span><span class="m">202.00</span></div>
+   <div class="ln"><span class="k">Already paid</span><span class="dots"></span><span class="m">136.00</span></div>
+   <div class="rule2"></div>
+   <div class="ln tot"><span class="k">Left to pay</span><span class="dots"></span><span class="m neg">66.00</span></div>
+  </div></div>
+  <div class="card">
+   <div class="tr mine" style="flex-wrap:wrap;row-gap:6px"><span class="av me">N</span>${I.arrow}<span class="av">A</span><span class="who">You pay Ana</span><span class="m">66.00</span><span style="flex-basis:100%;display:flex;align-items:center;gap:6px;padding-left:2px;font-size:11.5px;color:var(--muted)">Alias <span class="m" style="color:var(--ink)">ana.rios.mp</span><span class="link" style="margin-left:auto">${small(I.copy,13)}Copy</span></span></div>
+   <div class="tr"><span class="av">B</span>${I.arrow}<span class="av">A</span><span class="who">Bruno pays Ana</span><span class="m">112.00</span></div>
+   <div class="tr done"><span class="av">C</span>${I.arrow}<span class="av">A</span><span class="who">Caro paid Ana</span><span class="paid">Paid</span></div>
+  </div>
+ </div>
+ <span class="btn pri cta">Mark $66 as paid</span>
+ <div class="home-ind"></div>
+</div>`}
+
+function sEven(){return `<div class="scr settle" style="--top-pb:40px">
+ <div class="top">${status}
+  <div class="appbar"><span class="ib">${I.back}</span><div class="h-sm">Bariloche trip</div></div>
+  <div class="hero-w"><div class="hero" style="gap:6px">
+   <div class="lbl">All settled · Nov 26</div>
+   <div class="hero-num" style="--s-hero:30px;line-height:1.05">Everyone's even</div>
+  </div></div>
+  <div class="slot"></div>
+ </div>
+ <div class="body feed">
+  <div class="rcpt-w"><div class="rcpt torn-2" style="padding-bottom:78px!important">
+   <div class="hd"><span>Bariloche trip</span><span>Nov 21–25</span></div>
+   <div class="ln"><span class="k">4 expenses</span><span class="dots"></span><span class="m">766.00</span></div>
+   <div class="ln"><span class="k">Per person, avg</span><span class="dots"></span><span class="m">191.50</span></div>
+   <div class="rule"></div>
+   <div class="ln"><span class="k">You → Ana</span><span class="dots"></span><span class="m">66.00</span></div>
+   <div class="ln"><span class="k">Bruno → Ana</span><span class="dots"></span><span class="m">112.00</span></div>
+   <div class="ln"><span class="k">Caro → Ana</span><span class="dots"></span><span class="m">112.00</span></div>
+   <div class="rule2"></div>
+   <div class="ln tot"><span class="k">Left to pay</span><span class="dots"></span><span class="m">0.00</span></div>
+   <div class="stamp" style="bottom:30px">Even<br><span style="font-size:9px;letter-spacing:.1em">26 Nov</span></div>
+  </div></div>
+  <span class="btn" style="height:44px">${small(I.share,16)}Share receipt to the group</span>
+ </div>
+ <div class="home-ind"></div>
+</div>`}
+
+const caps=[
+ ['Groups','Your total, quick split, every group with what you owe or are owed, and the latest change.'],
+ ['Group','You owe $66 and to whom. Everyone on the short/ahead axis, then expenses with what each did to you.'],
+ ['Add · 1','Amount first, with the keypad. Date, category and group are one tap each.'],
+ ['Add · 2','Who paid, who\'s in, and a small slip that shows what this does to you.'],
+ ['Settle','The "why" prints first, then the payments, Ana\'s alias, and one button to record it.'],
+ ['Even','When the last payment is in, the slip gets a stamp and can be shared to the group chat.']];
+const tornRules={t1:['torn-1','torn-2'],t2:['torn-2'],t3:['torn-2'],t4:['torn-2']};
+document.querySelectorAll('[data-theme-row]').forEach(row=>{
+  const t=row.dataset.themeRow;
+  const screens=[sGroups(),sGroup(),sAmount(),sSplit(),sSettle()];
+  if(t==='t3') screens.push(sEven());
+  row.innerHTML=screens.map((s,i)=>`<div class="phone-col"><div class="ph ${t}">${s}</div><div class="cap"><b>${caps[i][0]}.</b> ${caps[i][1]}</div></div>`).join('');
+  const on=tornRules[t];
+  row.querySelectorAll('.torn-1,.torn-2').forEach(el=>{
+    const cls=[...el.classList].find(c=>c.startsWith('torn-'));
+    if(on.includes(cls)) el.classList.add('torn');
+  });
+});
+document.getElementById('replay').addEventListener('click',()=>{
+  document.querySelectorAll('[data-theme-row=t3] .feed').forEach(f=>{f.classList.remove('feed');void f.offsetWidth;f.classList.add('feed')});
+});
+</script>
