@@ -61,6 +61,18 @@ export function App() {
     return () => { removeEventListener('keydown', onKey); removeEventListener('resize', refitAll); vv?.removeEventListener('resize', onVV) }
   }, [])
   useEffect(() => { document.documentElement.classList.toggle('sheet-open', !!sheet) }, [sheet])
+  useEffect(() => {
+    // iOS 26 Home Screen app: the page comes up short of the screen (see styles.css, ios-short).
+    const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone
+    const check = () => {
+      const portrait = innerHeight > innerWidth
+      const screenH = portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width)
+      const kb = window.visualViewport && window.visualViewport.height < innerHeight - 1 // keyboard open: leave as is
+      if (!kb) document.documentElement.classList.toggle('ios-short', !!standalone && screenH - innerHeight > 20)
+    }
+    check(); addEventListener('resize', check)
+    return () => removeEventListener('resize', check)
+  }, [])
 
   useEffect(() => { if (loaded) startSync() }, [loaded])
   if (!loaded) return <div class="app" />
