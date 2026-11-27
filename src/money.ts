@@ -98,13 +98,16 @@ export function splitEven(total: Cents, ids: Pid[], cur: Cur): Record<Pid, Cents
   return out
 }
 
-export function eachText(total: Cents, ids: Pid[], cur: Cur): string {
+/** `tr` translates the phrases (this file stays free of UI imports); it defaults to English. */
+type Tr = (en: string, vars: Record<string, string | number>) => string
+const en: Tr = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k]))
+export function eachText(total: Cents, ids: Pid[], cur: Cur, tr: Tr = en): string {
   const s = Object.values(splitEven(total, ids, cur))
   if (!s.length) return ''
   const hi = Math.max(...s), lo = Math.min(...s)
-  if (hi === lo) return `${fmt(hi, cur)} each`
+  if (hi === lo) return tr('{amt} each', { amt: fmt(hi, cur) })
   const nLo = s.filter(v => v === lo).length
-  return `${fmt(hi, cur)} each (${nLo === 1 ? 'one person' : nLo + ' people'} ${fmt(lo, cur)})`
+  return tr(nLo === 1 ? '{amt} each (one person {low})' : '{amt} each ({n} people {low})', { amt: fmt(hi, cur), n: nLo, low: fmt(lo, cur) })
 }
 
 export type Item = { id: string; name: string; amt: Cents; in: Pid[] }

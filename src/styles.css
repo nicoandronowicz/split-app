@@ -278,9 +278,9 @@ html.ios-short .app .sheet-foot{padding-bottom:12px}
 .app .top:before{-webkit-mask-image:linear-gradient(transparent,#000 110px);mask-image:linear-gradient(transparent,#000 110px)}
 /* Feel like an app: no pinch or double-tap zoom, no sideways drift. iOS ignores user-scalable=no,
    so touch-action does the work (plus gesturestart in main.tsx). Chip rows still scroll sideways. */
-html,body{overflow:hidden;touch-action:pan-y}
-.app{touch-action:pan-y}
-.app .meta{touch-action:pan-x pan-y}
+/* manipulation: no double-tap zoom, but every scroll direction still works (chip rows scroll sideways). */
+html,body{overflow:hidden;touch-action:manipulation}
+.app{touch-action:manipulation}
 /* pull to refresh */
 .app .ptr{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top,0px));z-index:8;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:#fff;color:var(--field);display:grid;place-items:center;box-shadow:0 6px 16px -6px rgba(0,0,0,.45);opacity:0;transform:translateY(-50px);pointer-events:none}
 .app .ptr svg{width:20px;height:20px}
@@ -296,3 +296,26 @@ html,body{overflow:hidden;touch-action:pan-y}
 .app .cur-seg i{width:7px;height:7px;border-radius:50%;background:var(--pos-bar)}
 .app .cur-seg i.neg{background:var(--neg-bar)}
 .app .row .r .m+.m{margin-top:2px}
+.app .cursel{position:relative;display:flex;align-items:center;font-size:16px;color:var(--ink);padding-right:34px;cursor:pointer;
+  background:#F2F1EC url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364746B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
+.app .cursel select{position:absolute;inset:0;opacity:0;width:100%;font-size:16px;-webkit-appearance:none;appearance:none;cursor:pointer}
+.app .cursel.dis{opacity:.5}
+.app .mny{position:relative;display:inline-flex;align-items:center;flex:0 0 auto}
+.app .mny i{position:absolute;left:12px;font-style:normal;font-family:"Fragment Mono",monospace;font-size:15px;color:var(--muted);pointer-events:none}
+.app .mny .numin{padding-left:30px}
+.app .lbl.ico,.app .rcpt .hd .ico{display:inline-flex;align-items:center;gap:7px}
+.app .lbl.ico svg{width:16px;height:16px;color:var(--field);flex:0 0 auto}
+.app .rcpt .hd .ico svg{width:14px;height:14px;flex:0 0 auto}
+.app .chip.tick svg{width:14px;height:14px}
+.app .qrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px;-webkit-overflow-scrolling:touch}
+.app .qrow::-webkit-scrollbar{display:none}
+/* the main button floats over the sheet; what's behind it stays visible */
+.app .sheet-foot{position:absolute;left:0;right:0;bottom:0;z-index:3;background:none;box-shadow:none;pointer-events:none}
+.app .sheet-foot>*{pointer-events:auto}
+.app .sheet-foot .btn{box-shadow:0 12px 28px -10px rgba(0,0,0,.5)}
+.app .sheet-foot .btn:not(.pri){background:#fff}
+.app .sheet:has(.sheet-foot) .sheet-scroll{padding-bottom:110px}
+.app .sheet-foot .cta:disabled{opacity:1;background:#9DABA3;color:#fff}
+.app .newg .tile{background:var(--tint);color:var(--field)}
+.app .newg .tile svg{width:20px;height:20px}
+.app .toast,.app .sheet{will-change:transform}

@@ -224,6 +224,15 @@ export function saveExpense(gid: string, e: Expense, isEdit: boolean): string | 
     } else { g.expenses.push(e); queue(s, g, { t: 'exp', e }); log(s, { gid, kind: 'exp', by: g.me, desc: e.desc, amount: e.amount, cur: e.cur }) }
   })
 }
+/** An empty named group; people and currency are set right after in its settings. */
+export function createGroup(name: string, cur: Cur): string {
+  const id = uid()
+  update(s => {
+    s.groups.unshift({ id, name, cur, me: 'me', people: [{ id: 'me', name: s.myName }], expenses: [], settlements: [], at: Date.now() })
+    log(s, { gid: id, kind: 'new', by: 'me', desc: name })
+  })
+  return id
+}
 /** An expense "on its own" becomes a small group of its own. */
 export function createSoloGroup(g: Group, e: Expense) {
   return update(s => {

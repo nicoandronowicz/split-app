@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { CUR_LIST, decOf, fmt, liveFormat, parseAmt, planDiff, samePlan, shares, type Cur, type Pid } from '../money'
+import { decOf, fmt, liveFormat, parseAmt, planDiff, samePlan, shares, type Cur, type Pid } from '../money'
 import { plural, t, tj } from '../i18n'
 import {
   deleteExpense, deleteGroup, expCur, findGroup, fmtDate, getState, groupBalances, groupCurs, groupPlan, groupTotal, inCur, initials, nameOf, person,
   recordPayment, saveGroupSettings, uid, type Group, type PlanReason,
 } from '../model'
-import { Chev, HeroMoney, Ic, Ln, Receipt, SheetTop, fit } from './bits'
+import { Chev, HeroMoney, Ic, Ln, Receipt, SheetTop, fit, CurSelect } from './bits'
 import { draftFrom } from './draft'
 import { closeSheet, go, openSheet, showToast } from './nav'
 import { expMeta, payLine } from './screens'
@@ -36,18 +36,18 @@ export function WhyReceipt({ g, pid }: { g: Group; pid: Pid }) {
   const left = to.length === 1 ? t('Left to pay {name}', { name: nameOf(g, to[0].to) }) : t('Left to pay')
   return (
     <Receipt>
-      <div class="hd"><span>{you ? t('Your part of each') : t('{name}’s part of each', { name: person(g, pid).name })}</span><span>{cur}</span></div>
+      <div class="hd"><span>{you ? t('Your share of each expense') : t('{name}’s share of each expense', { name: person(g, pid).name })}</span><span>{cur}</span></div>
       {pl.length ? pl.map(([k, v]) => <Ln k={k} v={F(v)} />) : <div class="ln mut"><span class="k">{t('Not in any expense')}</span></div>}
-      <div class="rule" /><Ln cls="tot" k={you ? t('Your share') : t('Their share')} v={F(part)} />
-      {pd.length > 0 && <><div class="hd"><span>{you ? t('You covered') : t('They covered')}</span><span /></div>
-        {pd.map(([k, v]) => <Ln k={k} v={F(v)} />)}<div class="rule" /><Ln cls="tot" k={you ? t('You covered') : t('They covered')} v={F(paid)} /></>}
+      <div class="rule" /><Ln cls="tot" k={you ? t('Your share in total') : t('Their share in total')} v={F(part)} />
+      {pd.length > 0 && <><div class="hd"><span>{you ? t('What you paid') : t('What {name} paid', { name: person(g, pid).name })}</span><span /></div>
+        {pd.map(([k, v]) => <Ln k={k} v={F(v)} />)}<div class="rule" /><Ln cls="tot" k={you ? t('You paid in total') : t('They paid in total')} v={F(paid)} /></>}
       {(sent.length > 0 || recv.length > 0) && <><div class="hd"><span>{t('Settle-up payments')}</span><span /></div>
         {sent.map(s => <Ln k={t('Sent to {name}', { name: nameOf(g, s.to) })} v={F(s.amt)} />)}{recv.map(s => <Ln k={t('Got from {name}', { name: nameOf(g, s.from) })} v={F(s.amt)} />)}</>}
       <div class="rule2" />
       <Ln cls="tot" k={bal < 0 ? left : bal > 0 ? t('Still to get back') : t('Even')} v={F(Math.abs(bal))} vcls={bal < 0 ? 'neg' : bal > 0 ? 'pos' : ''} />
       <div class="foot">{sent.length || recv.length
-        ? (you ? t('Share, minus what you covered, plus payments. That’s the whole calculation.') : t('Share, minus what they covered, plus payments. That’s the whole calculation.'))
-        : (you ? t('Share, minus what you covered. That’s the whole calculation.') : t('Share, minus what they covered. That’s the whole calculation.'))}</div>
+        ? (you ? t('Your share, minus what you paid, plus payments. That’s the whole calculation.') : t('Their share, minus what they paid, plus payments. That’s the whole calculation.'))
+        : (you ? t('Your share, minus what you paid. That’s the whole calculation.') : t('Their share, minus what they paid. That’s the whole calculation.'))}</div>
     </Receipt>
   )
 }
@@ -279,7 +279,7 @@ export function GroupSettings({ gid }: { gid: string }) {
         </div>
         <div class="card blk">
           <div class="blk-h" style={{ alignItems: 'center' }}><span style={{ fontWeight: 600 }}>{t('Currency')}</span>
-            <select class="txtin" style={{ flex: '0 0 auto', width: 100 }} value={f.cur} disabled={g.expenses.length > 0} onChange={e => setF({ ...f, cur: e.currentTarget.value as Cur })}>{CUR_LIST.map(c => <option value={c}>{c}</option>)}</select></div>
+            <CurSelect style={{ flex: '0 0 auto', width: 100 }} value={f.cur} disabled={g.expenses.length > 0} onChange={c => setF({ ...f, cur: c })} /></div>
           {g.expenses.length > 0 && <p class="hint">{t('Set before the first expense. Amounts are never converted.')}</p>}
         </div>
         <button class="danger" onClick={() => {

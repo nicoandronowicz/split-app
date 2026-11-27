@@ -82,6 +82,7 @@ export function App() {
 
   useEffect(() => { if (loaded) startSync() }, [loaded])
   usePullToRefresh(viewRef, ptrRef, !!sheet, loaded && !!s.myName && !route.join)
+  useSwipeAway(appRef, loaded && !!s.myName && !route.join)
   if (!loaded) return <div class="app" />
   if (route.join) return <div class="app" ref={appRef}><JoinScreen key={route.join.room} room={route.join.room} keyStr={route.join.key} /><div class={`toast ${toast ? 'show' : ''}`} role="status">{toast?.msg}</div></div>
   if (!s.myName) return (
@@ -151,5 +152,46 @@ function usePullToRefresh(view: { current: HTMLDivElement | null }, ind: { curre
     v.addEventListener('touchmove', move, { passive: true })
     v.addEventListener('touchend', end); v.addEventListener('touchcancel', end)
     return () => { v.removeEventListener('touchstart', start); v.removeEventListener('touchmove', move); v.removeEventListener('touchend', end); v.removeEventListener('touchcancel', end) }
+  }, [ready])
+}
+
+/**
+ * Swipe to dismiss: the "Added …" toast goes with a swipe sideways or down; a sheet closes when it's
+ * dragged down from its top strip (the handle and title), so scrolling inside it never closes it.
+ */
+function useSwipeAway(app: { current: HTMLDivElement | null }, ready: boolean) {
+  useEffect(() => {
+    const a = app.current
+    if (!a) return
+    let el: HTMLElement | null = null, kind: 'toast' | 'sheet' | null = null, x0 = 0, y0 = 0, dx = 0, dy = 0
+    const start = (e: TouchEvent) => {
+      const tgt = e.target as HTMLElement, p = e.touches[0]
+      el = null; kind = null; dx = dy = 0; x0 = p.clientX; y0 = p.clientY
+      const toast = tgt.closest<HTMLElement>('.toast.show')
+      if (toast && !tgt.closest('button')) { el = toast; kind = 'toast'; return }
+      const sh = tgt.closest<HTMLElement>('.sheet')
+      if (sh && a.classList.contains('sheet-open') && p.clientY - sh.getBoundingClientRect().top < 90) { el = sh; kind = 'sheet' }
+    }
+    const move = (e: TouchEvent) => {
+      if (!el) return
+      const p = e.touches[0]; dx = p.clientX - x0; dy = p.clientY - y0
+      el.style.transition = 'none'
+      if (kind === 'toast') el.style.transform = Math.abs(dx) > Math.abs(dy) ? `translateX(${dx}px)` : `translateY(${Math.max(0, dy)}px)`
+      else el.style.transform = `translateY(${Math.max(0, dy)}px)`
+    }
+    const end = () => {
+      if (!el) return
+      const node = el; el = null
+      const gone = kind === 'toast' ? Math.abs(dx) > 70 || dy > 40 : dy > 110
+      node.style.transition = 'transform .25s, opacity .25s'
+      if (!gone) { node.style.transform = ''; return }
+      if (kind === 'toast') { node.style.transform = Math.abs(dx) > 70 ? `translateX(${dx > 0 ? 120 : -120}%)` : 'translateY(150%)'; node.style.opacity = '0'; hideToast() }
+      else { node.style.transform = 'translateY(105%)'; closeSheet() }
+      setTimeout(() => { node.style.transition = ''; node.style.transform = ''; node.style.opacity = '' }, 350)
+    }
+    a.addEventListener('touchstart', start, { passive: true })
+    a.addEventListener('touchmove', move, { passive: true })
+    a.addEventListener('touchend', end); a.addEventListener('touchcancel', end)
+    return () => { a.removeEventListener('touchstart', start); a.removeEventListener('touchmove', move); a.removeEventListener('touchend', end); a.removeEventListener('touchcancel', end) }
   }, [ready])
 }

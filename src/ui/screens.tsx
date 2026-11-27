@@ -1,11 +1,11 @@
 import { useState } from 'preact/hooks'
-import { CUR_LIST, fmt, shares, shortSigned, type Cur, type Expense } from '../money'
+import { fmt, shares, shortSigned, type Cur, type Expense } from '../money'
 import { list, plural, t, tj, type LangPref } from '../i18n'
 import {
-  ago, dayBucket, expCur, findGroup, fmtDate, groupBalances, groupCurs, groupDates, groupPlan, groupTotal, inCur, initials, myBalances, nameOf, person,
+  ago, createGroup, getState, dayBucket, expCur, findGroup, fmtDate, groupBalances, groupCurs, groupDates, groupPlan, groupTotal, inCur, initials, myBalances, nameOf, person,
   resetAll, setDefaultCur, setLangPref, setMyName, type Group, type LogEntry, type State,
 } from '../model'
-import { Chev, HeroMoney, Ic, Top } from './bits'
+import { Chev, HeroMoney, Ic, Top, CurSelect } from './bits'
 import { go, openSheet, showToast, type Route } from './nav'
 import { openAdd } from './AddSheet'
 
@@ -56,7 +56,8 @@ export function Groups({ s }: { s: State }) {
       <div class="body"><div class="card blk" style={{ alignItems: 'flex-start', gap: 10, padding: 20 }}>
         <div style={{ fontWeight: 700, fontSize: 18 }}>{t('Nothing to split yet')}</div>
         <p class="hint">{tj('Tap {plus}, type what it cost, and add who was there by name. You can turn it into a group for a trip or a flat later.', { plus: <b>+</b> })}</p>
-        <button class="btn pri" onClick={() => openAdd(null)}><Ic n="plus" />{t('Add your first expense')}</button></div></div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button class="btn pri" onClick={() => openAdd(null)}><Ic n="plus" />{t('Add your first expense')}</button>
+          <button class="btn" onClick={newGroup}>{t('Create a group')}</button></div></div></div>
     </>
   )
   const cur = s.groups[0].cur
@@ -93,6 +94,7 @@ export function Groups({ s }: { s: State }) {
             </button>
           )
         })}</div>
+        <button class="card row newg" onClick={newGroup}><span class="tile"><Ic n="plus" /></span><span class="main"><span class="t">{t('New group')}</span></span></button>
         {s.log.length > 0 && <>
           <div class="sec"><span class="lbl">{t('Latest')}</span><button class="link" onClick={() => go({ tab: 'activity' })}>{t('See all')}</button></div>
           <div class="card">{s.log.slice(-3).reverse().map(a => <ActRow key={a.id} s={s} a={a} />)}</div>
@@ -173,8 +175,7 @@ export function You({ s }: { s: State }) {
             <select class="txtin" style={{ flex: '0 0 auto', width: 132 }} value={s.lang ?? 'auto'} onChange={e => setLangPref(e.currentTarget.value as LangPref)} aria-label={t('Language')}>
               <option value="auto">{t('Automatic')}</option><option value="en">English</option><option value="es">Español</option></select></label>
           <label class="row" style={{ flexWrap: 'wrap' }}><span class="main"><span class="t" style={rowLabel}>{t('Default currency')}</span><span class="s">{t('For new groups')}</span></span>
-            <select class="txtin" style={{ flex: '0 0 auto', width: 100 }} value={s.defaultCur} onChange={e => setDefaultCur(e.currentTarget.value as Cur)} aria-label={t('Default currency')}>
-              {CUR_LIST.map(c => <option value={c}>{c}</option>)}</select></label>
+            <CurSelect style={{ flex: '0 0 auto', width: 100 }} value={s.defaultCur} onChange={setDefaultCur} /></label>
         </div>
         <div class="sec"><span class="lbl">{t('Your data')}</span></div>
         <div class="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -341,7 +342,7 @@ export function Welcome({ onDone }: { onDone: (name: string, cur: Cur) => void }
           <label class="lbl" for="wname">{t('What should friends call you?')}</label>
           <input id="wname" class="txtin" style={{ flex: 'none', height: 50 }} value={name} onInput={e => setName(e.currentTarget.value)} placeholder={t('Your first name')} autocomplete="given-name" enterkeyhint="go" />
           <label class="lbl" for="wcur">{t('Usual currency')}</label>
-          <select id="wcur" class="txtin" style={{ flex: 'none', height: 50 }} value={cur} onChange={e => setCur(e.currentTarget.value as Cur)}>{CUR_LIST.map(c => <option value={c}>{c}</option>)}</select>
+          <CurSelect id="wcur" style={{ flex: 'none', height: 50 }} value={cur} onChange={setCur} />
           <button class="btn pri cta" type="submit" disabled={!name.trim()}>{t('Start')}</button>
         </form>
         <p class="hint" style={{ textAlign: 'center' }}>{t('Your name is only shown to people you split with.')}</p>
@@ -371,4 +372,12 @@ function diagTap() {
   const d = document.createElement('div'); d.className = 'diag'; d.textContent = lines.join('\n') + '\n\n(tap here to close)'
   d.onclick = () => d.remove()
   document.querySelector('.app')!.appendChild(d)
+}
+
+/** Make an empty group and open its settings to name it and add people. */
+function newGroup() {
+  const s = getState()
+  const id = createGroup(t('New group'), s.defaultCur)
+  go({ tab: 'groups', gid: id })
+  setTimeout(() => openSheet({ type: 'gset', gid: id }), 50)
 }
