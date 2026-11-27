@@ -351,9 +351,26 @@ function diagTap() {
     `fixed inset0 h: ${probe('top:0;bottom:0').height}  100lvh: ${probe('height:100lvh').height}  100svh: ${probe('height:100svh').height}  100dvh: ${probe('height:100dvh').height}`,
     `safe top/bottom: ${probe('height:env(safe-area-inset-top)').height} / ${probe('height:env(safe-area-inset-bottom)').height}`,
     `.app: top ${app.top} bottom ${app.bottom}  html class: ${document.documentElement.className || '-'}`,
+    `status bar meta: ${document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.getAttribute('content')}  color-scheme: ${document.documentElement.style.colorScheme || '-'}`,
     `ua: ${navigator.userAgent}`,
   ]
-  const d = document.createElement('div'); d.className = 'diag'; d.textContent = lines.join('\n') + '\n\n(tap to close)'
-  d.onclick = () => d.remove()
+  const d = document.createElement('div'); d.className = 'diag'; d.textContent = lines.join('\n') + '\n\n(tap here to close)'
+  d.onclick = e => { if (!(e.target as HTMLElement).closest('.lab')) d.remove() }
+  // Lab: each choice is saved, then the app reloads. If a status bar change doesn't show after the
+  // reload, close the app from the app switcher and open it again (iOS may read it only at launch).
+  const lab = document.createElement('div'); lab.className = 'lab'
+  const get = (k: string) => { try { return localStorage.getItem(k) || '' } catch { return '' } }
+  const group = (title: string, key: string, opts: [string, string][]) => {
+    const h = document.createElement('b'); h.textContent = title; lab.appendChild(h)
+    for (const [v, label] of opts) {
+      const b = document.createElement('button'); b.textContent = label
+      if (get(key) === v) b.className = 'on'
+      b.onclick = () => { try { v ? localStorage.setItem(key, v) : localStorage.removeItem(key) } catch {} location.reload() }
+      lab.appendChild(b)
+    }
+  }
+  group('Status bar', 'lab-sb', [['', 'translucent (now)'], ['black', 'black (opaque)'], ['default', 'default (opaque)']])
+  group('System color scheme', 'lab-cs', [['', 'light (now)'], ['dark', 'dark']])
+  d.appendChild(lab)
   document.querySelector('.app')!.appendChild(d)
 }

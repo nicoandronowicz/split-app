@@ -177,7 +177,7 @@ body{-webkit-text-size-adjust:100%}
 .app .desc-in{width:100%;height:48px;border-radius:14px;background:rgba(255,255,255,.12);padding:0 14px;font-size:16px;color:#fff;caret-color:var(--accent)}
 .app .desc-in::placeholder{color:var(--fmuted)}
 .app .meta{display:flex;gap:6px;flex-wrap:wrap}
-.app .meta span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;padding:0 12px;height:32px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.app .meta>span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;padding:0 12px;height:32px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
 .app .meta svg{width:14px;height:14px}
 .app .mchip.on{background:#fff!important;color:var(--field)!important;box-shadow:none;font-weight:600}
 .app .mchip{display:inline-flex;align-items:center;gap:5px}.app .mchip svg{width:15px;height:15px}
@@ -272,4 +272,8 @@ html.sheet-open .edge-top{background:#0F2A21} /* the green under the sheet's dim
 }
 html.ios-short .app .dock{bottom:10px}
 html.ios-short .app .sheet-foot{padding-bottom:12px}
-.app .diag{position:absolute;left:12px;right:12px;top:50%;z-index:60;background:#111;color:#9f9;font:12px/1.5 "Fragment Mono",monospace;padding:12px;border-radius:12px;white-space:pre-wrap}
+.app .diag{position:absolute;left:12px;right:12px;top:max(60px,env(safe-area-inset-top,0px));bottom:100px;overflow-y:auto;z-index:60;background:#111;color:#9f9;font:12px/1.5 "Fragment Mono",monospace;padding:12px;border-radius:12px;white-space:pre-wrap}
+.app .diag .lab{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.app .diag .lab b{width:100%;color:#fff;font-weight:600;margin-top:6px}
+.app .diag .lab button{background:#333;color:#ddd;border-radius:8px;padding:6px 10px;font:inherit}
+.app .diag .lab button.on{background:#9f9;color:#111}
