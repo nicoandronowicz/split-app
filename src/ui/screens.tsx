@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks'
 import { CUR_LIST, fmt, shares, shortSigned, type Cur, type Expense } from '../money'
 import { list, plural, t, tj, type LangPref } from '../i18n'
 import {
-  ago, dayBucket, findGroup, fmtDate, groupBalances, groupDates, groupPlan, groupTotal, initials, nameOf, person,
+  ago, dayBucket, expCur, findGroup, fmtDate, groupBalances, groupCurs, groupDates, groupPlan, groupTotal, inCur, initials, myBalances, nameOf, person,
   resetAll, setDefaultCur, setLangPref, setMyName, type Group, type LogEntry, type State,
 } from '../model'
 import { Chev, HeroMoney, Ic, Top } from './bits'
@@ -60,29 +60,35 @@ export function Groups({ s }: { s: State }) {
     </>
   )
   const cur = s.groups[0].cur
+  // Totals in one currency; balances in any other currency show on each group's row.
   const owe: [Group, number][] = [], owed: [Group, number][] = []
-  for (const g of s.groups) { const b = groupBalances(g)[g.me] || 0; if (b < 0) owe.push([g, b]); if (b > 0) owed.push([g, b]) }
+  let mixed = false
+  for (const g of s.groups) for (const [c, b] of myBalances(g)) {
+    if (c !== cur) { mixed = true; continue }
+    if (b < 0) owe.push([g, b]); if (b > 0) owed.push([g, b])
+  }
   const where = (l: [Group, number][]) => !l.length ? t('nothing open') : l.length === 1 ? t('in {name}', { name: l[0][0].name }) : t('in {n} groups', { n: l.length })
-  const mixed = new Set(s.groups.map(g => g.cur)).size > 1
   return (
     <>
       <Top><div class="appbar"><div class="h-title">{t('Groups')}</div></div>
         <div class="hero" style={{ flexDirection: 'row', gap: 14 }}>
-          <Fig lbl={t('You owe')} cur={cur} v={-owe.filter(x => x[0].cur === cur).reduce((a, x) => a + x[1], 0)} where={where(owe)} />
+          <Fig lbl={t('You owe')} cur={cur} v={-owe.reduce((a, x) => a + x[1], 0)} where={where(owe)} />
           <div style={{ width: 1, background: 'rgba(255,255,255,.16)' }} />
-          <Fig lbl={t('You’re owed')} cur={cur} v={owed.filter(x => x[0].cur === cur).reduce((a, x) => a + x[1], 0)} where={where(owed)} />
+          <Fig lbl={t('You’re owed')} cur={cur} v={owed.reduce((a, x) => a + x[1], 0)} where={where(owed)} />
         </div>
         {mixed && <div class="hero" style={{ paddingTop: 10 }}><div class="hero-sub" style={{ fontSize: 12.5 }}>{t('Totals are in {cur}. Groups in other currencies show their own amounts below.', { cur })}</div></div>}
       </Top>
       <div class="body">
         <div class="card">{s.groups.map(g => {
-          const b = groupBalances(g)[g.me] || 0
+          const bs = myBalances(g), b = bs.length === 1 ? bs[0][1] : 0
+          const code = (c: Cur) => (c !== cur || bs.length > 1 ? ' ' + c : '')
           return (
             <button class="row" key={g.id} onClick={() => go({ tab: 'groups', gid: g.id })}>
               <Tile g={g} />
               <span class="main"><span class="t">{g.name}</span><span class="s">{groupSub(g)}</span></span>
-              <span class="r">{b
-                ? <><span class={`m ${b < 0 ? 'neg' : 'pos'}`}>{fmt(Math.abs(b), g.cur, { sym: false })}{g.cur !== cur ? ' ' + g.cur : ''}</span><span class="s">{b < 0 ? t('you owe') : t('you’re owed')}</span></>
+              <span class="r">{bs.length > 1
+                ? <>{bs.map(([c, v]) => <span class={`m ${v < 0 ? 'neg' : 'pos'}`}>{fmt(v, c, { sign: true, sym: false })}{code(c)}</span>)}</>
+                : b ? <><span class={`m ${b < 0 ? 'neg' : 'pos'}`}>{fmt(Math.abs(b), bs[0][0], { sym: false })}{code(bs[0][0])}</span><span class="s">{b < 0 ? t('you owe') : t('you’re owed')}</span></>
                 : <><span class="m mut">—</span><span class="s">{t('settled')}</span></>}</span>
             </button>
           )
@@ -97,7 +103,8 @@ export function Groups({ s }: { s: State }) {
 }
 
 function actText(g: Group, a: LogEntry) {
-  const m = <span class="m">{fmt(a.amount || 0, g.cur)}</span>
+  const c = a.cur ?? g.cur
+  const m = <span class="m">{fmt(a.amount || 0, c)}{groupCurs(g).length > 1 ? ' ' + c : ''}</span>
   const mine = (a.by || a.from) === g.me
   const who = (pid?: string) => (pid ? person(g, pid).name : '')
   switch (a.kind) {
@@ -185,8 +192,8 @@ function exportCsv(s: State) {
   const q = (v: unknown) => `"${String(v).replace(/"/g, '""')}"`
   const rows = [[t('Group'), t('Date'), t('Expense'), t('Currency'), t('Amount'), t('Paid by'), t('Split')]]
   for (const g of s.groups) for (const e of g.expenses) {
-    const sh = shares(e, g.cur)
-    rows.push([g.name, e.date, e.desc, g.cur, (e.amount / 100).toFixed(2),
+    const c = expCur(g, e), sh = shares(e, c)
+    rows.push([g.name, e.date, e.desc, c, (e.amount / 100).toFixed(2),
       Object.entries(e.paid).map(([k, v]) => `${person(g, k).name} ${(v / 100).toFixed(2)}`).join('; '),
       Object.entries(sh).map(([k, v]) => `${person(g, k).name} ${(v / 100).toFixed(2)}`).join('; ')])
   }
@@ -197,7 +204,7 @@ function exportCsv(s: State) {
 
 // ---------------- Group ----------------
 export function expMeta(g: Group, e: Expense) {
-  const sh = shares(e, g.cur), me = g.me
+  const sh = shares(e, expCur(g, e)), me = g.me
   const payers = Object.keys(e.paid).filter(k => e.paid[k])
   const pt = payers.length === 1 && payers[0] === me ? t('You paid') : t('{names} paid', { names: payers.map(k => nameOf(g, k)).join(' + ') })
   const ins = Object.keys(sh).filter(k => sh[k])
@@ -217,7 +224,11 @@ function potLine(g: Group, b: Record<string, number>) {
   return tj(cr.length === 1 ? '{getters} gets back {amt}, exactly what {payers} owe together.' : '{getters} get back {amt}, exactly what {payers} owe together.', { getters: cap(getters), amt: T, payers })
 }
 
-export function GroupView({ g }: { g: Group }) {
+export function GroupView({ g: g0 }: { g: Group }) {
+  // Debts never mix currencies: pick one to see its balances and plan. Expenses below show all.
+  const curs = groupCurs(g0), multi = curs.length > 1
+  const [pick, setPick] = useState<Cur>(g0.cur)
+  const g = inCur(g0, curs.includes(pick) ? pick : g0.cur)
   const me = g.me, b = groupBalances(g), pl = groupPlan(g), mb = b[me] || 0, cur = g.cur
   const lbl = mb < 0 ? t('You owe') : mb > 0 ? t('You’re owed') : t('You’re even')
   const mine = pl.filter(x => x.from === me), toMe = pl.filter(x => x.to === me)
@@ -232,7 +243,9 @@ export function GroupView({ g }: { g: Group }) {
   const whyLbl = short.length <= 8 ? t('Why {amt}?', { amt: short }) : t('See why')
   const max = Math.max(1, ...Object.values(b).map(Math.abs))
   const anyOpen = Object.values(b).some(v => v)
-  const expenses = g.expenses.slice().sort((x, y) => (y.date + y.at).localeCompare(x.date + x.at))
+  const expenses = g0.expenses.slice().sort((x, y) => (y.date + y.at).localeCompare(x.date + x.at))
+  const code = (c: Cur) => (multi ? c + ' ' : '')
+  const myIn = (c: Cur) => groupBalances(inCur(g0, c))[me] || 0
   return (
     <>
       <Top>
@@ -243,19 +256,21 @@ export function GroupView({ g }: { g: Group }) {
           <button class="ib" aria-label={g.sync ? t('Shared, see link') : t('Invite people')} onClick={() => openSheet({ type: 'share', gid: g.id })}><Ic n="share" /></button>
         </div>
         <div class="hero">
+          {multi && <div class="seg cur-seg" role="group" aria-label={t('Currency')}>{curs.map(c =>
+            <button class={c === cur ? 'on' : ''} aria-pressed={c === cur} onClick={() => setPick(c)}>{c}{myIn(c) ? <i class={myIn(c) < 0 ? 'neg' : 'pos'} /> : null}</button>)}</div>}
           <div class="lbl">{lbl}</div>
           <HeroMoney c={Math.abs(mb)} cur={cur} />
           <div class="hero-sub">{sub}</div>
           <div class="hero-row">
-            {pl.length > 0 && <button class="btn pri" onClick={() => openSheet({ type: 'settle', gid: g.id })}>{t('Settle up')}</button>}
-            {mb !== 0 && <button class="btn" onClick={() => openSheet({ type: 'why', gid: g.id, pid: me })}>{whyLbl}</button>}
+            {pl.length > 0 && <button class="btn pri" onClick={() => openSheet({ type: 'settle', gid: g.id, cur })}>{t('Settle up')}</button>}
+            {mb !== 0 && <button class="btn" onClick={() => openSheet({ type: 'why', gid: g.id, pid: me, cur })}>{whyLbl}</button>}
           </div>
         </div>
       </Top>
       <div class="body">
         {g.sync?.error && <div class="card blk" style={{ background: 'var(--mine)', padding: '10px 14px' }}><p class="hint">{t(g.sync.error)}. {t('Your changes are saved on this phone and will sync later.')}</p></div>}
         {g.expenses.length > 0 && !anyOpen && (
-          <button class="card row" style={{ borderRadius: 22 }} onClick={() => openSheet({ type: 'settle', gid: g.id })}>
+          <button class="card row" style={{ borderRadius: 22 }} onClick={() => openSheet({ type: 'settle', gid: g.id, cur })}>
             <span class="tile" style={{ background: '#DDF2E7', color: 'var(--pos)' }}><Ic n="check" /></span>
             <span class="main"><span class="t">{t('Everyone’s settled')}</span><span class="s">{plural(g.settlements.length, '1 payment · see the summary', '{n} payments · see the summary')}</span></span><Chev />
           </button>
@@ -266,7 +281,7 @@ export function GroupView({ g }: { g: Group }) {
             {g.people.map(p => {
               const v = b[p.id] || 0, w = Math.max(2, Math.round((Math.abs(v) / max) * 100)), isMe = p.id === me
               return (
-                <button class={`bal ${v ? '' : 'even'}`} key={p.id} onClick={() => openSheet({ type: 'why', gid: g.id, pid: p.id })}
+                <button class={`bal ${v ? '' : 'even'}`} key={p.id} onClick={() => openSheet({ type: 'why', gid: g.id, pid: p.id, cur })}
                   aria-label={`${nameOf(g, p.id)}: ${v < 0 ? t('owes') : v > 0 ? t('is owed') : t('even')} ${fmt(Math.abs(v), cur)}`}>
                   <span class="nm">{isMe ? <b>{t('You')}</b> : p.name}</span>
                   <span class="L">{v < 0 && <span class="bn" style={{ width: w + '%' }} />}</span>
@@ -278,26 +293,26 @@ export function GroupView({ g }: { g: Group }) {
             <div class="pot">{potLine(g, b)}</div>
           </div>
         )}
-        <div class="sec"><span class="lbl">{t('Expenses')}</span><span class="lbl m">{fmt(groupTotal(g), cur, { sym: false })}</span></div>
+        <div class="sec"><span class="lbl">{t('Expenses')}</span><span class="lbl m">{curs.map(c => code(c) + fmt(groupTotal(inCur(g0, c)), c, { sym: false })).join(' · ')}</span></div>
         <div class="card">
           {expenses.length ? expenses.map(e => {
-            const mm = expMeta(g, e)
+            const mm = expMeta(g0, e), ec = expCur(g0, e)
             return (
               <button class="row" key={e.id} onClick={() => openSheet({ type: 'exp', gid: g.id, eid: e.id })}>
                 <span class="main">
-                  <span class="ln" style={{ padding: 0 }}><span class="k t">{e.desc}</span><span class="dots" /><span class="m">{fmt(e.amount, cur, { sym: false })}</span></span>
+                  <span class="ln" style={{ padding: 0 }}><span class="k t">{e.desc}</span><span class="dots" /><span class="m">{code(ec)}{fmt(e.amount, ec, { sym: false })}</span></span>
                   <span class="ln" style={{ padding: 0, alignItems: 'center' }}><span class="k s">{fmtDate(e.date)} · {mm.line}</span><span style={{ flex: 1 }} />
-                    {mm.inIt ? <span class={`m ${mm.net > 0 ? 'pos' : mm.net < 0 ? 'neg' : 'mut'}`} style={{ fontSize: 12.5 }}>{t('you')} {fmt(mm.net, cur, { sign: true, sym: false })}</span> : <span class="m mut" style={{ fontSize: 12.5 }}>{t('not in')}</span>}
+                    {mm.inIt ? <span class={`m ${mm.net > 0 ? 'pos' : mm.net < 0 ? 'neg' : 'mut'}`} style={{ fontSize: 12.5 }}>{t('you')} {fmt(mm.net, ec, { sign: true, sym: false })}</span> : <span class="m mut" style={{ fontSize: 12.5 }}>{t('not in')}</span>}
                   </span>
                 </span>
               </button>
             )
           }) : <div class="empty">{tj('Nothing yet. Tap {plus} to add the first expense.', { plus: <b>+</b> })}</div>}
         </div>
-        {g.settlements.length > 0 && <>
+        {g0.settlements.length > 0 && <>
           <div class="sec"><span class="lbl">{t('Payments')}</span></div>
-          <div class="card">{g.settlements.slice().reverse().map(x => (
-            <div class="row" key={x.id}><span class="main"><span class="ln" style={{ padding: 0 }}><span class="k" style={{ fontSize: 14.5, color: 'var(--muted)' }}>{payLine(g, x.from, x.to)}</span><span class="dots" /><span class="m mut" style={{ fontSize: 14 }}>{fmt(x.amt, cur, { sym: false })}</span></span></span><span class="paid">{t('Paid')}</span></div>
+          <div class="card">{g0.settlements.slice().reverse().map(x => (
+            <div class="row" key={x.id}><span class="main"><span class="ln" style={{ padding: 0 }}><span class="k" style={{ fontSize: 14.5, color: 'var(--muted)' }}>{payLine(g, x.from, x.to)}</span><span class="dots" /><span class="m mut" style={{ fontSize: 14 }}>{code(expCur(g0, x))}{fmt(x.amt, expCur(g0, x), { sym: false })}</span></span></span><span class="paid">{t('Paid')}</span></div>
           ))}</div>
         </>}
       </div>

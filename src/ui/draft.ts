@@ -1,5 +1,5 @@
 import { fmt, inputVal, parseAmt, type Cents, type Cur, type Expense, type Pid } from '../money'
-import { todayISO, uid, type Group } from '../model'
+import { expCur, todayISO, uid, type Group } from '../model'
 import { t } from '../i18n'
 
 /** Text the person typed is kept as strings; cents are derived, so the caret never fights formatting. */
@@ -10,6 +10,8 @@ export type Draft = {
   home: boolean               // opened from the home screen: show the "where does it go" picker
   editId: string | null
   amtStr: string; desc: string; date: string
+  /** Currency picked for this expense; absent = the group's. */
+  cur?: Cur
   payMode: 'one' | 'many'; payer: Pid; paidStr: Record<Pid, string>
   inIds: Pid[]; mode: 'equal' | 'amounts' | 'items'; partStr: Record<Pid, string>; items: DraftItem[]
 }
@@ -29,13 +31,14 @@ export function newDraft(g: Group, o: Partial<Draft> = {}): Draft {
 export function draftFrom(g: Group, e: Expense): Draft {
   const payers = Object.keys(e.paid).filter(k => e.paid[k])
   const sp = e.split
-  const s = (o: Record<Pid, Cents>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, inputVal(v, g.cur)]))
+  const cur = expCur(g, e)
+  const s = (o: Record<Pid, Cents>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, inputVal(v, cur)]))
   return {
-    gid: g.id, home: false, editId: e.id, amtStr: inputVal(e.amount, g.cur), desc: e.desc, date: e.date,
+    gid: g.id, home: false, editId: e.id, amtStr: inputVal(e.amount, cur), desc: e.desc, date: e.date, cur: e.cur,
     payMode: payers.length > 1 ? 'many' : 'one', payer: payers[0] ?? g.me, paidStr: s(e.paid),
     inIds: sp.mode === 'amounts' ? Object.keys(sp.parts) : [...sp.in], mode: sp.mode,
     partStr: sp.mode === 'amounts' ? s(sp.parts) : {},
-    items: sp.mode === 'items' ? sp.items.map(it => ({ id: it.id, name: it.name, amtStr: inputVal(it.amt, g.cur), in: [...it.in] })) : [],
+    items: sp.mode === 'items' ? sp.items.map(it => ({ id: it.id, name: it.name, amtStr: inputVal(it.amt, cur), in: [...it.in] })) : [],
   }
 }
 

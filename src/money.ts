@@ -32,10 +32,14 @@ export const unit = (cur: Cur) => (dec(cur) === 0 ? 100 : 1)
 
 export const MINUS = '−'
 
+const SYM: Partial<Record<Cur, string>> = { EUR: '€', GBP: '£', BRL: 'R$' }
+/** Symbol shown before amounts. Dollar-style currencies share "$"; mixed groups also show the code. */
+export const curSym = (cur: Cur) => SYM[cur] ?? '$'
+
 export function fmt(c: Cents, cur: Cur, o: { sign?: boolean; sym?: boolean } = {}): string {
   const s = NF[dec(cur)].format(Math.abs(c) / 100)
   const sg = o.sign ? (c > 0 ? '+' : c < 0 ? MINUS : '') : c < 0 ? MINUS : ''
-  return sg + (o.sym === false ? '' : '$') + s
+  return sg + (o.sym === false ? '' : curSym(cur)) + s
 }
 
 /** For charts: full number under 10K, K under a million, M from a million up. */
@@ -108,8 +112,9 @@ export type Split =
   | { mode: 'equal'; in: Pid[] }
   | { mode: 'amounts'; parts: Record<Pid, Cents> }
   | { mode: 'items'; in: Pid[]; items: Item[] }
-export type Expense = { id: string; desc: string; amount: Cents; paid: Record<Pid, Cents>; split: Split; date: string; by: Pid; at: number }
-export type Settlement = { id: string; from: Pid; to: Pid; amt: Cents; date: string; at: number }
+/** `cur` is set only when it differs from the group's currency (older data never has it). */
+export type Expense = { id: string; desc: string; amount: Cents; paid: Record<Pid, Cents>; split: Split; date: string; by: Pid; at: number; cur?: Cur }
+export type Settlement = { id: string; from: Pid; to: Pid; amt: Cents; date: string; at: number; cur?: Cur }
 export type Transfer = { from: Pid; to: Pid; amt: Cents }
 
 export function shares(e: Pick<Expense, 'amount' | 'split'>, cur: Cur): Record<Pid, Cents> {

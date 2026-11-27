@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
-import { heroParts, MINUS, type Cents, type Cur } from '../money'
+import { curSym, decSep, heroParts, MINUS, type Cents, type Cur } from '../money'
 
 const SVG: Record<string, string> = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="15" width="7" height="5" rx="1.5"/><rect x="14" y="15" width="7" height="5" rx="1.5"/></svg>',
@@ -56,7 +56,7 @@ export function HeroMoney({ c, cur, max = 58, min = 26, sign = false, style }: {
   useLayoutEffect(() => fit(ref.current), [c, cur])
   return (
     <div ref={ref} class="num money fit" data-max={max} data-min={min} style={style}>
-      {sign && c < 0 && <span class="sg">{MINUS}</span>}<span class="cur">$</span>{p.int}{p.dec && <span class="dec">.{p.dec}</span>}
+      {sign && c < 0 && <span class="sg">{MINUS}</span>}<span class="cur">{curSym(cur)}</span>{p.int}{p.dec && <span class="dec">{decSep()}{p.dec}</span>}
     </div>
   )
 }

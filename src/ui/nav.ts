@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
-import type { Pid } from '../money'
+import type { Cur, Pid } from '../money'
 import type { Draft } from './draft'
 import { parseJoin } from '../sync/sync'
 import { getState } from '../model'
@@ -7,9 +7,9 @@ import { getState } from '../model'
 export type Route = { tab: 'groups' | 'activity' | 'you'; gid?: string; join?: { room: string; key: string } }
 export type Sheet =
   | { type: 'add'; draft: Draft; step: 1 | 2 }
-  | { type: 'why'; gid: string; pid: Pid }
+  | { type: 'why'; gid: string; pid: Pid; cur?: Cur }
   | { type: 'exp'; gid: string; eid: string }
-  | { type: 'settle'; gid: string }
+  | { type: 'settle'; gid: string; cur?: Cur }
   | { type: 'gset'; gid: string }
   | { type: 'share'; gid: string }
 export type Toast = { msg: string; snap?: string; after?: string; id: number }

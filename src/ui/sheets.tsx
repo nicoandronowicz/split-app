@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { CUR_LIST, decOf, fmt, liveFormat, parseAmt, planDiff, samePlan, shares, type Cur, type Pid } from '../money'
 import { plural, t, tj } from '../i18n'
 import {
-  deleteExpense, deleteGroup, findGroup, fmtDate, getState, groupBalances, groupPlan, groupTotal, initials, nameOf, person,
+  deleteExpense, deleteGroup, expCur, findGroup, fmtDate, getState, groupBalances, groupCurs, groupPlan, groupTotal, inCur, initials, nameOf, person,
   recordPayment, saveGroupSettings, uid, type Group, type PlanReason,
 } from '../model'
 import { Chev, HeroMoney, Ic, Ln, Receipt, SheetTop, fit } from './bits'
@@ -52,15 +52,19 @@ export function WhyReceipt({ g, pid }: { g: Group; pid: Pid }) {
   )
 }
 
-export function WhySheet({ gid, pid }: { gid: string; pid: Pid }) {
-  const g = findGroup(getState(), gid); if (!g) return null
+/** Several currencies? Say which one this sheet is about. */
+const inCurTag = (g0: Group, cur: Cur) => (groupCurs(g0).length > 1 ? ` · ${cur}` : '')
+
+export function WhySheet({ gid, pid, cur }: { gid: string; pid: Pid; cur?: Cur }) {
+  const g0 = findGroup(getState(), gid); if (!g0) return null
+  const g = inCur(g0, cur ?? g0.cur)
   const v = groupBalances(g)[pid] || 0, isMe = pid === g.me, name = person(g, pid).name, amt = fmt(Math.abs(v), g.cur)
   const title = isMe
     ? t(v < 0 ? 'Why you owe {amt}' : v > 0 ? 'Why you’re owed {amt}' : 'Why you’re even', { amt })
     : t(v < 0 ? 'Why {name} owes {amt}' : v > 0 ? 'Why {name} is owed {amt}' : 'Why {name} is even', { name, amt })
   return (
     <>
-      <SheetTop left={<Close />}><div class="stitle"><div class="sheet-ttl">{title}</div></div></SheetTop>
+      <SheetTop left={<Close />} right={<span class="step">{inCurTag(g0, g.cur).slice(3)}</span>}><div class="stitle"><div class="sheet-ttl">{title}</div></div></SheetTop>
       <div class="sheet-scroll print">
         <WhyReceipt g={g} pid={pid} />
         <p class="hint" style={{ padding: '0 4px' }}>{t('Settle up only suggests who sends money to whom. It never changes how much anyone owes.')}</p>
@@ -73,7 +77,7 @@ export function WhySheet({ gid, pid }: { gid: string; pid: Pid }) {
 export function ExpenseSheet({ gid, eid }: { gid: string; eid: string }) {
   const g = findGroup(getState(), gid), e = g?.expenses.find(x => x.id === eid)
   if (!g || !e) return null
-  const cur = g.cur, me = g.me, sh = shares(e, cur), mm = expMeta(g, e), net = (e.paid[me] || 0) - (sh[me] || 0)
+  const cur = expCur(g, e), me = g.me, sh = shares(e, cur), mm = expMeta(g, e), net = (e.paid[me] || 0) - (sh[me] || 0)
   const F = (v: number) => fmt(v, cur, { sym: false })
   return (
     <>
@@ -122,9 +126,10 @@ function PlanDiffCard({ g }: { g: Group }) {
 
 type Confirm = { from: Pid; to: Pid; amtStr: string; free?: boolean; planned?: number }
 
-export function SettleSheet({ gid }: { gid: string }) {
+export function SettleSheet({ gid, cur: cur0 }: { gid: string; cur?: Cur }) {
   const [c, setC] = useState<Confirm | null>(null)
-  const g = findGroup(getState(), gid); if (!g) return null
+  const g0 = findGroup(getState(), gid); if (!g0) return null
+  const g = inCur(g0, cur0 ?? g0.cur)
   const cur = g.cur, me = g.me, pl = groupPlan(g), done = g.settlements
   if (c) return <ConfirmPay g={g} c={c} setC={setC} />
   if (!pl.length) return <EvenSheet g={g} />
@@ -135,7 +140,7 @@ export function SettleSheet({ gid }: { gid: string }) {
   const changed = g.planBefore && !samePlan(g.planBefore, pl)
   return (
     <>
-      <SheetTop left={<Close />} right={<span class="step">{t('{done} of {total} paid', { done: done.length, total: done.length + pl.length })}</span>}>
+      <SheetTop left={<Close />} right={<span class="step">{t('{done} of {total} paid', { done: done.length, total: done.length + pl.length })}{inCurTag(g0, cur)}</span>}>
         <div class="stitle"><div class="sheet-ttl">{t(pl.length === 1 ? '1 payment left and {name} is even' : '{n} payments left and {name} is even', { n: pl.length, name: g.name })}</div><div class="prog"><i style={{ width: pctv + '%' }} /></div></div>
       </SheetTop>
       <div class="sheet-scroll print">
@@ -192,7 +197,7 @@ function ConfirmPay({ g, c, setC }: { g: Group; c: Confirm; setC: (c: Confirm | 
       </div></div>
       <div class="sheet-foot"><button class="btn pri cta" disabled={!ok} onClick={() => {
         if (tooMuch && !confirm(t('Record {amt}? That’s more than what’s owed.', { amt: fmt(amt, cur) }))) return
-        const snap = recordPayment(g.id, c.from, c.to, amt); setC(null)
+        const snap = recordPayment(g.id, c.from, c.to, amt, cur); setC(null)
         showToast(t('Recorded: {what} {amt}', { what: payLine(g, c.from, c.to), amt: fmt(amt, cur) }), snap)
       }}>{t('Confirm payment')}</button></div>
     </>
@@ -226,7 +231,7 @@ function EvenSheet({ g }: { g: Group }) {
 // ---------------- group settings ----------------
 const ICONS = ['✈️', '🏔️', '🏖️', '🏠', '🍕', '🍖', '🎉', '🚗', '🛒', '⚽']
 export const personUsed = (g: Group, pid: Pid) =>
-  g.expenses.some(e => e.paid[pid] || shares(e, g.cur)[pid] || (e.split.mode === 'items' && e.split.items.some(i => i.in.includes(pid))))
+  g.expenses.some(e => e.paid[pid] || shares(e, expCur(g, e))[pid] || (e.split.mode === 'items' && e.split.items.some(i => i.in.includes(pid))))
   || g.settlements.some(x => x.from === pid || x.to === pid)
 
 type Form = { name: string; icon: string; cur: Cur; people: { id: Pid; name: string }[]; orig: Record<Pid, string>; removed: Pid[] }

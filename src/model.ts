@@ -9,8 +9,9 @@ export type Person = { id: Pid; name: string; alias?: string }
 export type Group = {
   id: string; name: string; icon?: string; cur: Cur; me: Pid; solo?: boolean
   people: Person[]; expenses: Expense[]; settlements: Settlement[]; at: number
-  /** The settle-up plan as it was before the latest expense change, so we can show what moved. */
-  planBefore?: Transfer[]; planReason?: PlanReason
+  /** The settle-up plan as it was before the latest expense change, so we can show what moved.
+   *  `planBefore` is for the group's currency; `planBeforeBy` has every currency the group uses. */
+  planBefore?: Transfer[]; planBeforeBy?: Partial<Record<Cur, Transfer[]>>; planReason?: PlanReason
   claims?: Record<Pid, string>
   /** Present once the group is shared by link. */
   sync?: SyncInfo
@@ -28,7 +29,7 @@ export type SyncInfo = {
 }
 export type LogEntry = {
   id: string; gid: string; kind: 'exp' | 'edit' | 'del' | 'pay' | 'new' | 'join'
-  by?: Pid; name?: string; from?: Pid; to?: Pid; desc?: string; amount?: Cents; at: number
+  by?: Pid; name?: string; from?: Pid; to?: Pid; desc?: string; amount?: Cents; cur?: Cur; at: number
 }
 export type State = { v: 1; myName: string; defaultCur: Cur; groups: Group[]; log: LogEntry[]; deviceId: string; lang?: LangPref }
 
@@ -72,7 +73,7 @@ export function update(fn: (s: State) => void): string {
   fn(next)
   // fn may have read balances mid-change (notePlan does, before it adds or removes an expense),
   // which would cache numbers for a group that then changed. Drop those so screens recompute.
-  for (const g of next.groups) { balMemo.delete(g); planMemo.delete(g) }
+  for (const g of next.groups) { balMemo.delete(g); planMemo.delete(g); viewMemo.delete(g) }
   state = next
   persist(); emit()
   return snap
@@ -140,7 +141,36 @@ export const groupPlan = (g: Group) => {
   if (!p) { const b = groupBalances(g); const order = g.people.map(x => x.id); for (const k in b) if (!order.includes(k)) order.push(k); p = plan(order, b); planMemo.set(g, p) }
   return p
 }
-export const groupTotal = (g: Group) => g.expenses.reduce((a, e) => a + e.amount, 0)
+/** Total of the expenses in the group's own currency (a currency view only holds its own). */
+export const groupTotal = (g: Group) => g.expenses.reduce((a, e) => a + (expCur(g, e) === g.cur ? e.amount : 0), 0)
+
+// ---------- currencies ----------
+// A group can mix currencies. Debts are kept apart per currency, never converted: each currency is
+// worked out as its own small group (a "view"), so balances, plans and receipts reuse the same math.
+export const expCur = (g: Group, x: { cur?: Cur }): Cur => x.cur ?? g.cur
+/** Currencies in use, the group's own first. */
+export function groupCurs(g: Group): Cur[] {
+  const out: Cur[] = [g.cur]
+  for (const x of [...g.expenses, ...g.settlements]) { const c = expCur(g, x); if (!out.includes(c)) out.push(c) }
+  return out
+}
+const viewMemo = new WeakMap<Group, Map<Cur, Group>>()
+/** The group as if it only had `cur`. With a single currency that's the group itself. */
+export function inCur(g: Group, cur: Cur): Group {
+  if (cur === g.cur && !g.expenses.some(e => e.cur && e.cur !== g.cur) && !g.settlements.some(x => x.cur && x.cur !== g.cur)) return g
+  let m = viewMemo.get(g)
+  if (!m) { m = new Map(); viewMemo.set(g, m) }
+  let v = m.get(cur)
+  if (!v) {
+    const before = cur === g.cur ? g.planBefore : g.planBeforeBy ? g.planBeforeBy[cur] ?? [] : undefined
+    v = { ...g, cur, expenses: g.expenses.filter(e => expCur(g, e) === cur), settlements: g.settlements.filter(x => expCur(g, x) === cur), planBefore: before, planBeforeBy: undefined }
+    m.set(cur, v)
+  }
+  return v
+}
+/** My balance in each currency, only the ones that aren't zero. */
+export const myBalances = (g: Group): [Cur, Cents][] =>
+  groupCurs(g).map(c => [c, groupBalances(inCur(g, c))[g.me] || 0] as [Cur, Cents]).filter(([, v]) => v)
 export const initials = (n: string) => n.replace(/[^\p{L} ]/gu, '').split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '·'
 
 // ---------- dates ----------
@@ -172,7 +202,12 @@ export function queue(s: State, g: Group, op: Op) {
   if (g.sync) g.sync.outbox.push({ id: uid(), dev: s.deviceId, who: g.me, at: Date.now(), op })
 }
 export const log = (s: State, e: Omit<LogEntry, 'id' | 'at'>) => { s.log.push({ ...e, id: uid(), at: Date.now() }); if (s.log.length > 300) s.log.shift() }
-export const notePlan = (g: Group, reason: PlanReason) => { if (!g.planBefore) { g.planBefore = groupPlan(g); g.planReason = reason } }
+export const notePlan = (g: Group, reason: PlanReason) => {
+  if (g.planBefore) return
+  const by: Partial<Record<Cur, Transfer[]>> = {}
+  for (const c of groupCurs(g)) by[c] = groupPlan(inCur(g, c))
+  g.planBefore = by[g.cur] ?? []; g.planBeforeBy = by; g.planReason = reason
+}
 
 export function saveExpense(gid: string, e: Expense, isEdit: boolean): string | null {
   const g0 = findGroup(state, gid)
@@ -186,7 +221,7 @@ export function saveExpense(gid: string, e: Expense, isEdit: boolean): string | 
       const ne = { ...e, by: old?.by ?? e.by, at: old?.at ?? e.at }
       g.expenses = g.expenses.map(o => (o.id === e.id ? ne : o)); queue(s, g, { t: 'exp', e: ne })
       log(s, { gid, kind: 'edit', by: g.me, desc: e.desc })
-    } else { g.expenses.push(e); queue(s, g, { t: 'exp', e }); log(s, { gid, kind: 'exp', by: g.me, desc: e.desc, amount: e.amount }) }
+    } else { g.expenses.push(e); queue(s, g, { t: 'exp', e }); log(s, { gid, kind: 'exp', by: g.me, desc: e.desc, amount: e.amount, cur: e.cur }) }
   })
 }
 /** An expense "on its own" becomes a small group of its own. */
@@ -204,17 +239,17 @@ export function deleteExpense(gid: string, eid: string) {
     log(s, { gid, kind: 'del', by: g.me, desc: e.desc })
   })
 }
-export function recordPayment(gid: string, from: Pid, to: Pid, amt: Cents) {
+export function recordPayment(gid: string, from: Pid, to: Pid, amt: Cents, cur?: Cur) {
   return update(s => {
     const g = findGroup(s, gid)!
-    const st = { id: uid(), from, to, amt, date: todayISO(), at: Date.now() }
+    const st: Settlement = { id: uid(), from, to, amt, date: todayISO(), at: Date.now(), ...(cur && cur !== g.cur ? { cur } : {}) }
     g.settlements.push(st); queue(s, g, { t: 'pay', s: st })
-    log(s, { gid, kind: 'pay', from, to, amount: amt })
+    log(s, { gid, kind: 'pay', from, to, amount: amt, cur: st.cur })
   })
 }
 export const clearPlanNote = (gid: string) => {
   const g = findGroup(state, gid)
-  if (g?.planBefore) update(s => { const x = findGroup(s, gid)!; delete x.planBefore; delete x.planReason })
+  if (g?.planBefore || g?.planBeforeBy) update(s => { const x = findGroup(s, gid)!; delete x.planBefore; delete x.planBeforeBy; delete x.planReason })
 }
 /**
  * Saves the settings form against the *current* group, so people who joined or were renamed

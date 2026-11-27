@@ -94,9 +94,9 @@ export function App() {
 
   const sheetEl = !sheet ? null
     : sheet.type === 'add' ? <AddSheet key={JSON.stringify([sheet.draft.gid, sheet.draft.editId, sheet.step])} init={sheet.draft} step={sheet.step} />
-      : sheet.type === 'why' ? <WhySheet gid={sheet.gid} pid={sheet.pid} />
+      : sheet.type === 'why' ? <WhySheet gid={sheet.gid} pid={sheet.pid} cur={sheet.cur} />
         : sheet.type === 'exp' ? <ExpenseSheet gid={sheet.gid} eid={sheet.eid} />
-          : sheet.type === 'settle' ? <SettleSheet key={sheet.gid} gid={sheet.gid} />
+          : sheet.type === 'settle' ? <SettleSheet key={sheet.gid + (sheet.cur ?? '')} gid={sheet.gid} cur={sheet.cur} />
             : sheet.type === 'share' ? <ShareSheet key={sheet.gid} gid={sheet.gid} />
             : <GroupSettings key={sheet.gid} gid={sheet.gid} />
 

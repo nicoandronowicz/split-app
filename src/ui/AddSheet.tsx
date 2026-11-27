@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { decOf as decCur, eachText, fmt, liveFormat, parseAmt, shares, type Pid } from '../money'
+import { CUR_LIST, decOf as decCur, eachText, fmt, liveFormat, parseAmt, shares, type Cur, type Pid } from '../money'
 import { t, tj } from '../i18n'
 import { createSoloGroup, findGroup, getState, person, saveExpense, uid, type Group } from '../model'
 import { Ic, Ln, Receipt, SheetTop, fit } from './bits'
@@ -25,8 +25,11 @@ export function AddSheet({ init, step: step0 }: { init: Draft; step: 1 | 2 }) {
   const [d, setD] = useState<Draft>(init)
   const [step, setStep] = useState(step0)
   const s = getState()
-  const g: Group | undefined = d.gid === null ? d.tmp : findGroup(s, d.gid)
-  if (!g) return null
+  const g0: Group | undefined = d.gid === null ? d.tmp : findGroup(s, d.gid)
+  if (!g0) return null
+  // The sheet works in the expense's currency. For an existing group a different one is stored on the
+  // expense; for a new expense "on its own" it becomes the new group's currency.
+  const g: Group = d.cur && d.cur !== g0.cur ? { ...g0, cur: d.cur } : g0
   const up = (o: Partial<Draft>) => setD(x => ({ ...x, ...o }))
   const cur = g.cur, T = amountOf(d, cur)
   const err = check(d, g)
@@ -34,6 +37,7 @@ export function AddSheet({ init, step: step0 }: { init: Draft; step: 1 | 2 }) {
   function save() {
     if (err || !g) return
     const e = toExpense(d, g)
+    if (d.gid !== null && g.cur !== g0!.cur) e.cur = g.cur
     let snap: string, gid: string
     if (d.gid === null) {
       const name = d.desc.trim() || t('Split')
@@ -73,7 +77,7 @@ function Step1({ d, g, up, setD, next }: { d: Draft; g: Group; up: (o: Partial<D
   const sugg = [...new Set(g.expenses.map(e => e.desc.split(' ')[0]).concat([t('Dinner'), t('Groceries'), t('Taxi'), t('Drinks')]))].slice(0, 6)
   function dest(id: string) {
     setD(x => {
-      const keep = { amtStr: x.amtStr, desc: x.desc, home: true }
+      const keep = { amtStr: x.amtStr, desc: x.desc, home: true, cur: x.cur }
       if (id === 'tmp') return newDraft(x.tmp ?? newTmp(s.myName, s.defaultCur), keep)
       return newDraft(findGroup(s, id)!, keep)
     })
@@ -81,7 +85,9 @@ function Step1({ d, g, up, setD, next }: { d: Draft; g: Group; up: (o: Partial<D
   return (
     <>
       <SheetTop left={<button class="tl" onClick={closeSheet}>{t('Cancel')}</button>} center={d.editId ? t('Edit expense') : t('New expense')} right={<span class="step">{t('1 of 2')}</span>}>
-        <div class="amtrow"><span class="cur-chip">{g.cur}</span>
+        <div class="amtrow"><label class="cur-chip pick">{g.cur}<Ic n="chev" />
+          <select value={g.cur} aria-label={t('Currency')} onChange={e => { const c = e.currentTarget.value as Cur; up({ cur: c, amtStr: liveFormat(d.amtStr, c) }) }}>
+            {CUR_LIST.map(c => <option value={c}>{c}</option>)}</select></label>
           <AmountInput value={d.amtStr} g={g} autoFocus={!d.editId} onChange={v => up({ amtStr: v })} /></div>
         <form style={{ padding: '10px 20px 0', display: 'flex', flexDirection: 'column', gap: 12 }} onSubmit={e => { e.preventDefault(); next() }}>
           <input ref={descRef} class="desc-in" placeholder={t('What was it? Dinner, taxi, groceries…')} aria-label={t('What was it')} value={d.desc}

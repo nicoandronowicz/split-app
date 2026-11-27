@@ -33,6 +33,7 @@ const isAmt = (x: unknown): x is number => Number.isSafeInteger(x) && (x as numb
 const isIds = (x: unknown): x is string[] => Array.isArray(x) && x.length <= 500 && x.every(v => isStr(v, 64))
 const isMoneyMap = (x: unknown) => !!x && typeof x === 'object' && Object.entries(x as object).every(([k, v]) => isStr(k, 64) && isAmt(v))
 function validExpense(e: any): e is Expense {
+  if (e?.cur !== undefined && !KNOWN_CUR.includes(e.cur)) return false
   if (!e || !isStr(e.id, 64) || !isStr(e.desc) || !isAmt(e.amount) || e.amount <= 0 || !isMoneyMap(e.paid) || !isStr(e.date, 32)) return false
   const sp = e.split
   if (!sp) return false
@@ -41,7 +42,7 @@ function validExpense(e: any): e is Expense {
   if (sp.mode === 'items') return isIds(sp.in) && Array.isArray(sp.items) && sp.items.every((i: any) => i && isStr(i.id, 64) && isStr(i.name) && isAmt(i.amt) && isIds(i.in))
   return false
 }
-const validPay = (p: any): p is Settlement => !!p && isStr(p.id, 64) && isStr(p.from, 64) && isStr(p.to, 64) && isAmt(p.amt) && p.amt > 0
+const validPay = (p: any): p is Settlement => !!p && (p.cur === undefined || KNOWN_CUR.includes(p.cur)) && isStr(p.id, 64) && isStr(p.from, 64) && isStr(p.to, 64) && isAmt(p.amt) && p.amt > 0
 const validPerson = (p: any): p is Person => !!p && isStr(p.id, 64) && isStr(p.name, 80) && p.name.trim().length > 0
 const KNOWN_CUR = ['USD', 'EUR', 'GBP', 'BRL', 'MXN', 'UYU', 'ARS', 'CLP', 'COP']
 

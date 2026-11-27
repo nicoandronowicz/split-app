@@ -287,3 +287,12 @@ html,body{overflow:hidden;touch-action:pan-y}
 .app .ptr.go svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .app .view{overscroll-behavior-y:none}
+.app .cur-chip.pick{position:relative;display:inline-flex;align-items:center;gap:3px;padding:6px 6px 6px 9px;cursor:pointer}
+.app .cur-chip.pick svg{width:13px;height:13px;transform:rotate(90deg);opacity:.7}
+.app .cur-chip.pick select{position:absolute;inset:0;opacity:0;font-size:16px;-webkit-appearance:none;appearance:none;cursor:pointer}
+.app .cur-seg{align-self:flex-start;margin-bottom:6px;background:rgba(255,255,255,.12)}
+.app .cur-seg button{color:#fff;padding:0 14px;display:inline-flex;align-items:center;gap:6px;font-family:"Fragment Mono",monospace;font-size:13px}
+.app .cur-seg button.on{background:#fff;color:var(--field)}
+.app .cur-seg i{width:7px;height:7px;border-radius:50%;background:var(--pos-bar)}
+.app .cur-seg i.neg{background:var(--neg-bar)}
+.app .row .r .m+.m{margin-top:2px}
