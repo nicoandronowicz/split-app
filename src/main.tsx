@@ -18,3 +18,6 @@ setInterval(applyWhenIdle, 3000)
 document.addEventListener('visibilitychange', applyWhenIdle)
 // Handy for testing in development only.
 if (import.meta.env.DEV) Object.assign(window, { __split: { model, sync, nav } })
+// iOS ignores user-scalable=no; block pinch zoom so it feels like an app (touch-action covers the rest).
+document.addEventListener('gesturestart', e => e.preventDefault())
+try { localStorage.removeItem('lab-sb'); localStorage.removeItem('lab-cs') } catch {} // leftovers of a removed test panel

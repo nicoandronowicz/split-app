@@ -2,22 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#143D30">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Split">
-  <script>
-    // Layout lab (tap "You" five times): try status bar styles and system color scheme on a real phone.
-    // ?sb=black in the URL also works, for adding a second copy to the Home Screen.
-    (function () { try {
-      var q = new URLSearchParams(location.search), sb = q.get('sb')
-      if (sb) localStorage.setItem('lab-sb', sb); else sb = localStorage.getItem('lab-sb')
-      if (sb) document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', sb)
-      var cs = localStorage.getItem('lab-cs'); if (cs) document.documentElement.style.colorScheme = cs
-    } catch (e) {} })()
-  </script>
   <link rel="icon" href="/split-app/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/split-app/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">

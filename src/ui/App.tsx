@@ -3,12 +3,12 @@ import { useEffect, useRef } from 'preact/hooks'
 import { t } from '../i18n'
 import { clearPlanNote, findGroup, undo, update, useStore } from '../model'
 import { AddSheet } from './AddSheet'
-import { refitAll } from './bits'
+import { Ic, refitAll } from './bits'
 import { closeSheet, go, hideToast, useNav } from './nav'
 import { Activity, Dock, GroupView, Groups, Welcome, You } from './screens'
 import { ExpenseSheet, GroupSettings, SettleSheet, WhySheet } from './sheets'
 import { JoinScreen, ShareSheet } from './sharing'
-import { startSync } from '../sync/sync'
+import { startSync, syncAll } from '../sync/sync'
 
 /** If a screen ever crashes, show a way out instead of a blank app. Data on the phone is untouched. */
 class Boundary extends Component<{ children: ComponentChildren; onReset?: () => void }, { err: boolean }> {
@@ -30,6 +30,7 @@ export function App() {
   const { route, sheet, toast } = useNav()
   const appRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<HTMLDivElement>(null)
+  const ptrRef = useRef<HTMLDivElement>(null)
   const lastSheet = useRef(sheet)
 
   // When the settle sheet closes, the "what changed" note has been seen.
@@ -80,6 +81,7 @@ export function App() {
   }, [])
 
   useEffect(() => { if (loaded) startSync() }, [loaded])
+  usePullToRefresh(viewRef, ptrRef, !!sheet, loaded && !!s.myName && !route.join)
   if (!loaded) return <div class="app" />
   if (route.join) return <div class="app" ref={appRef}><JoinScreen key={route.join.room} room={route.join.room} keyStr={route.join.key} /><div class={`toast ${toast ? 'show' : ''}`} role="status">{toast?.msg}</div></div>
   if (!s.myName) return (
@@ -100,6 +102,7 @@ export function App() {
 
   return (
     <div class={`app ${sheet ? 'sheet-open' : ''}`} ref={appRef}>
+      <div class="ptr" ref={ptrRef} aria-hidden="true"><Ic n="refresh" /></div>
       <div class="view" ref={viewRef}><Boundary key={route.gid || route.tab}>{view}</Boundary></div>
       <div class="fade-b" />
       <Dock route={route} />
@@ -110,4 +113,43 @@ export function App() {
       </div>
     </div>
   )
+}
+
+/**
+ * Pull down at the top of a screen to refresh: fetches changes for shared groups and checks for a
+ * new version of the app. Everything else already lives on the phone, so there is nothing to reload.
+ */
+function usePullToRefresh(view: { current: HTMLDivElement | null }, ind: { current: HTMLDivElement | null }, off: boolean, ready: boolean) {
+  const offRef = useRef(off); offRef.current = off
+  useEffect(() => {
+    const v = view.current, el = ind.current
+    if (!v || !el) return
+    const MAX = 110, TRIGGER = 70
+    let y0: number | null = null, d = 0, busy = false
+    const show = (dist: number, anim = false) => {
+      el.style.transition = anim ? 'transform .25s, opacity .25s' : 'none'
+      el.style.opacity = String(Math.min(1, dist / TRIGGER))
+      el.style.transform = `translateY(${dist - 50}px) rotate(${dist * 3}deg)`
+    }
+    const start = (e: TouchEvent) => { y0 = !busy && !offRef.current && v.scrollTop <= 0 ? e.touches[0].clientY : null; d = 0 }
+    const move = (e: TouchEvent) => {
+      if (y0 === null) return
+      const dy = e.touches[0].clientY - y0
+      if (dy <= 0 || v.scrollTop > 0) { if (d) show(0); d = 0; return }
+      d = Math.min(MAX, dy * 0.5); show(d)
+    }
+    const end = async () => {
+      if (y0 === null) return
+      y0 = null
+      if (d < TRIGGER) { show(0, true); return }
+      busy = true; show(TRIGGER, true); el.classList.add('go')
+      const reg = navigator.serviceWorker?.getRegistration().then(r => r?.update()).catch(() => {})
+      await Promise.all([syncAll().catch(() => {}), reg, new Promise(r => setTimeout(r, 700))])
+      el.classList.remove('go'); show(0, true); busy = false
+    }
+    v.addEventListener('touchstart', start, { passive: true })
+    v.addEventListener('touchmove', move, { passive: true })
+    v.addEventListener('touchend', end); v.addEventListener('touchcancel', end)
+    return () => { v.removeEventListener('touchstart', start); v.removeEventListener('touchmove', move); v.removeEventListener('touchend', end); v.removeEventListener('touchcancel', end) }
+  }, [ready])
 }
