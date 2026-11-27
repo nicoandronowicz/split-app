@@ -258,12 +258,18 @@ body{-webkit-text-size-adjust:100%}
 /* ---- iOS 26 edges ---- */
 /* Safari 26 ignores theme-color and paints the status bar from a fixed element at the top edge.
    Without this it picks up the paper background of .app and shows a grey band / white fade. */
-.edge-top{position:fixed;top:0;left:0;right:0;height:max(3px,env(safe-area-inset-top,0px));background:#143D30;z-index:2147483647;pointer-events:none;transition:background-color .3s}
+.edge-top{position:fixed;top:0;left:0;right:0;height:max(12px,env(safe-area-inset-top,0px));background:#143D30;z-index:2147483647;pointer-events:none;transition:background-color .3s}
 html.sheet-open .edge-top{background:#0F2A21} /* the green under the sheet's dim */
 @media (min-width:600px){.edge-top{display:none}}
 /* Installed on iOS 26 (WebKit bug 301108) the page is one status bar shorter than the screen and
    can't paint the strip below it; stretching the app only gets it clipped. So the app ends where iOS
    cuts it, the strip keeps the paper background (html) so it blends in, and since the home indicator
    sits inside that strip the bottom controls drop their safe-area padding. */
+@media (display-mode:standalone){
+  /* iOS paints the status bar fade from the root background: green there. The strip iOS won't let
+     the page paint at the bottom also shows the root background, so cover the lower half in paper. */
+  html{background:#143D30 linear-gradient(#F3F1EA,#F3F1EA) no-repeat 0 50vh/100% 300vh}
+}
 html.ios-short .app .dock{bottom:10px}
 html.ios-short .app .sheet-foot{padding-bottom:12px}
+.app .diag{position:absolute;left:12px;right:12px;top:50%;z-index:60;background:#111;color:#9f9;font:12px/1.5 "Fragment Mono",monospace;padding:12px;border-radius:12px;white-space:pre-wrap}

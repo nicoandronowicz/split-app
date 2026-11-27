@@ -150,7 +150,7 @@ export function You({ s }: { s: State }) {
   const [name, setName] = useState(s.myName)
   return (
     <>
-      <Top><div class="appbar"><div class="h-title">{t('You')}</div></div>
+      <Top><div class="appbar"><div class="h-title" onClick={diagTap}>{t('You')}</div></div>
         <div class="hero" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <span class="av me" style={{ width: 60, height: 60, fontSize: 24, boxShadow: 'none' }}>{(s.myName || '?')[0]}</span>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}><div class="h-sm" style={{ fontSize: 24 }}>{s.myName}</div><div class="hero-sub">{t('No account, no password.')}</div></div>
@@ -333,4 +333,27 @@ export function Welcome({ onDone }: { onDone: (name: string, cur: Cur) => void }
       </div>
     </>
   )
+}
+
+/** Hidden: tap "You" five times to show screen measurements, for layout bugs on real phones. */
+let taps = 0, tapT: ReturnType<typeof setTimeout> | undefined
+function diagTap() {
+  taps++; clearTimeout(tapT); tapT = setTimeout(() => { taps = 0 }, 1500)
+  if (taps < 5) return
+  taps = 0
+  const old = document.querySelector('.app .diag'); if (old) { old.remove(); return }
+  const probe = (css: string) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;' + css; document.body.appendChild(d); const r = d.getBoundingClientRect(); d.remove(); return r }
+  const app = document.querySelector('.app')!.getBoundingClientRect()
+  const lines = [
+    `standalone mq: ${matchMedia('(display-mode: standalone)').matches}  nav.standalone: ${(navigator as any).standalone}`,
+    `screen: ${screen.width}x${screen.height}  inner: ${innerWidth}x${innerHeight}  dpr: ${devicePixelRatio}`,
+    `visualViewport: ${visualViewport?.width}x${visualViewport?.height}  clientH: ${document.documentElement.clientHeight}`,
+    `fixed inset0 h: ${probe('top:0;bottom:0').height}  100lvh: ${probe('height:100lvh').height}  100svh: ${probe('height:100svh').height}  100dvh: ${probe('height:100dvh').height}`,
+    `safe top/bottom: ${probe('height:env(safe-area-inset-top)').height} / ${probe('height:env(safe-area-inset-bottom)').height}`,
+    `.app: top ${app.top} bottom ${app.bottom}  html class: ${document.documentElement.className || '-'}`,
+    `ua: ${navigator.userAgent}`,
+  ]
+  const d = document.createElement('div'); d.className = 'diag'; d.textContent = lines.join('\n') + '\n\n(tap to close)'
+  d.onclick = () => d.remove()
+  document.querySelector('.app')!.appendChild(d)
 }

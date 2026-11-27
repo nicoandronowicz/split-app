@@ -1,3 +1,4 @@
+import './ui/px' // must run before anything renders
 import { render } from 'preact'
 import { registerSW } from 'virtual:pwa-register'
 import './styles.css'

@@ -64,11 +64,16 @@ export function App() {
   useEffect(() => {
     // iOS 26 Home Screen app: the page comes up short of the screen (see styles.css, ios-short).
     const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone
+    // innerHeight can report the full screen while fixed layout is still short, so measure a probe.
+    const probe = document.createElement('div')
+    probe.style.cssText = 'position:fixed;top:0;bottom:0;width:1px;visibility:hidden;pointer-events:none'
+    document.body.appendChild(probe)
     const check = () => {
       const portrait = innerHeight > innerWidth
       const screenH = portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width)
       const kb = window.visualViewport && window.visualViewport.height < innerHeight - 1 // keyboard open: leave as is
-      if (!kb) document.documentElement.classList.toggle('ios-short', !!standalone && screenH - innerHeight > 20)
+      const h = Math.min(innerHeight, probe.getBoundingClientRect().height)
+      if (!kb) document.documentElement.classList.toggle('ios-short', !!standalone && screenH - h > 20)
     }
     check(); addEventListener('resize', check)
     return () => removeEventListener('resize', check)
