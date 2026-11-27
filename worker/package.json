@@ -1,0 +1,14 @@
+{
+  "name": "split-sync",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "type": "module",
+  "devDependencies": {
+    "wrangler": "^4.168.0"
+  },
+  "private": true
+}

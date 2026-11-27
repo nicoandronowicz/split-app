@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { Pid } from '../money'
 import type { Draft } from './draft'
+import { parseJoin } from '../sync/sync'
 
-export type Route = { tab: 'groups' | 'activity' | 'you'; gid?: string }
+export type Route = { tab: 'groups' | 'activity' | 'you'; gid?: string; join?: { room: string; key: string } }
 export type Sheet =
   | { type: 'add'; draft: Draft; step: 1 | 2 }
   | { type: 'why'; gid: string; pid: Pid }
   | { type: 'exp'; gid: string; eid: string }
   | { type: 'settle'; gid: string }
   | { type: 'gset'; gid: string }
+  | { type: 'share'; gid: string }
 export type Toast = { msg: string; snap?: string; id: number }
 
 function parseHash(): Route {
   const h = location.hash.replace(/^#\/?/, '')
+  if (h.startsWith('j/')) { const j = parseJoin(location.hash); if (j) return { tab: 'groups', join: j } }
   if (h.startsWith('g/')) return { tab: 'groups', gid: decodeURIComponent(h.slice(2)) }
   if (h === 'activity' || h === 'you') return { tab: h }
   return { tab: 'groups' }
@@ -30,9 +33,10 @@ export function useNav() {
   useEffect(() => { const f = () => tick(x => x + 1); subs.add(f); f(); return () => { subs.delete(f) } }, [])
   return { route, sheet, toast }
 }
-export function go(r: Route) {
+export function go(r: Route, replace = false) {
   const h = r.gid ? `#/g/${encodeURIComponent(r.gid)}` : r.tab === 'groups' ? '#/' : `#/${r.tab}`
-  if (location.hash !== h) location.hash = h
+  if (replace) { history.replaceState(null, '', h); route = r; sheet = null; emit() }
+  else if (location.hash !== h) location.hash = h
   else { route = r; emit() }
 }
 export function openSheet(s: Sheet) { sheet = s; emit() }

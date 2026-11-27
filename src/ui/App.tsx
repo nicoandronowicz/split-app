@@ -5,6 +5,8 @@ import { refitAll } from './bits'
 import { closeSheet, go, hideToast, useNav } from './nav'
 import { Activity, Dock, GroupView, Groups, Welcome, You } from './screens'
 import { ExpenseSheet, GroupSettings, SettleSheet, WhySheet } from './sheets'
+import { JoinScreen, ShareSheet } from './sharing'
+import { startSync } from '../sync/sync'
 
 export function App() {
   const { s, loaded } = useStore()
@@ -34,7 +36,9 @@ export function App() {
     return () => { removeEventListener('keydown', onKey); removeEventListener('resize', refitAll) }
   }, [])
 
+  useEffect(() => { if (loaded) startSync() }, [loaded])
   if (!loaded) return <div class="app" />
+  if (route.join) return <div class="app" ref={appRef}><JoinScreen key={route.join.room} room={route.join.room} keyStr={route.join.key} /><div class={`toast ${toast ? 'show' : ''}`} role="status">{toast?.msg}</div></div>
   if (!s.myName) return (
     <div class="app" ref={appRef}><div class="view"><Welcome onDone={(name, cur) => update(x => { x.myName = name; x.defaultCur = cur })} /></div></div>
   )
@@ -48,6 +52,7 @@ export function App() {
       : sheet.type === 'why' ? <WhySheet gid={sheet.gid} pid={sheet.pid} />
         : sheet.type === 'exp' ? <ExpenseSheet gid={sheet.gid} eid={sheet.eid} />
           : sheet.type === 'settle' ? <SettleSheet key={sheet.gid} gid={sheet.gid} />
+            : sheet.type === 'share' ? <ShareSheet key={sheet.gid} gid={sheet.gid} />
             : <GroupSettings key={sheet.gid} gid={sheet.gid} />
 
   return (

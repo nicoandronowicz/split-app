@@ -253,3 +253,4 @@ body{-webkit-text-size-adjust:100%}
 .app select.txtin{-webkit-appearance:none;appearance:none;border:0;font:inherit;font-size:16px;color:var(--ink);padding-right:34px;
   background:#F2F1EC url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364746B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
 .app form{margin:0}
+.app .rcpt .hd span:last-child{white-space:nowrap;flex:0 0 auto}

@@ -28,7 +28,7 @@ export const Tile = ({ g, size }: { g: Group; size?: number }) =>
 
 function groupSub(g: Group) {
   const n = g.people.length
-  if (g.solo && g.expenses.length <= 1) return `${n} people · one expense`
+  if (g.solo && !g.sync && g.expenses.length <= 1) return `${n} people · one expense`
   return `${n} people · ${groupDates(g)}`
 }
 
@@ -96,6 +96,7 @@ function actText(g: Group, a: LogEntry) {
     case 'del': return <>{nameOf(g, a.by!)} deleted {a.desc}</>
     case 'pay': return <>{nameOf(g, a.from!)} paid {a.to === g.me ? 'you' : person(g, a.to!).name} {m(a.amount)}</>
     case 'new': return <>You started {g.name}</>
+    case 'join': return <>{a.by === g.me ? 'You' : a.name} joined {g.name}</>
   }
 }
 function ActRow({ s, a }: { s: State; a: LogEntry }) {
@@ -150,7 +151,8 @@ export function You({ s }: { s: State }) {
         </div>
         <div class="sec"><span class="lbl">Your data</span></div>
         <div class="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div class="bul"><Ic n="lock" /><span>Everything lives on this phone. Sharing with friends is coming next, end-to-end encrypted.</span></div>
+          <div class="bul"><Ic n="lock" /><span>Everything lives on this phone. Groups you share sync <b>end-to-end encrypted</b>: the key is only in the link, so the server stores data it can’t read.</span></div>
+          <div class="bul"><Ic n="check" /><span>New phone? Open the group link again and pick your name.</span></div>
         </div>
         <div class="card"><button class="row" onClick={() => exportCsv(s)}><span class="main"><span class="t" style={{ fontWeight: 500, fontSize: 15 }}>Export everything (CSV)</span></span><Chev /></button>
           <button class="row" onClick={() => { if (confirm('Delete all groups and expenses on this phone? This can’t be undone.')) { resetAll(); go({ tab: 'groups' }) } }}><span class="main"><span class="t" style={{ fontWeight: 500, fontSize: 15, color: 'var(--neg)' }}>Delete everything on this phone</span></span></button></div>
@@ -214,6 +216,7 @@ export function GroupView({ g }: { g: Group }) {
           <button class="ib" aria-label="Back to groups" onClick={() => go({ tab: 'groups' })}><Ic n="back" /></button>
           <div class="h-sm">{g.name}</div>
           <button class="ib" aria-label="Group settings" onClick={() => openSheet({ type: 'gset', gid: g.id })}><Ic n="gear" /></button>
+          <button class="ib" aria-label={g.sync ? 'Shared, see link' : 'Invite people'} onClick={() => openSheet({ type: 'share', gid: g.id })}><Ic n="share" /></button>
         </div>
         <div class="hero">
           <div class="lbl">{lbl}</div>
