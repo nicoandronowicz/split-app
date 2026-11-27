@@ -11,8 +11,8 @@ A free bill-splitting app you add to your phone's home screen. No account, no pa
 - Handle several people paying different amounts for the same bill.
 - Settle up with a short plan of who pays whom. Every number has a "why" receipt, and if the plan changes you see exactly what changed and because of which expense.
 - Works offline. Everything is stored on your phone.
-
-Coming next: sharing a group by link, synced end-to-end encrypted.
+- Share a group by link. Changes sync between phones, end-to-end encrypted: the relay only sees scrambled data.
+- English and Spanish, picked from your phone's language.
 
 ## Develop
 

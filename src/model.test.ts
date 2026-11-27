@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deleteExpense, findGroup, getState, saveExpense, undo, update } from './model'
+import { deleteExpense, findGroup, getState, groupBalances, groupPlan, saveExpense, undo, update } from './model'
 import { applyOp, emptyShared, type Env } from './sync/ops'
 import type { Expense } from './money'
 
@@ -60,5 +60,21 @@ describe('malformed ops are ignored', () => {
     s = applyOp(s, env({ t: 'exp', e: { ...exp('e', 1000), split: { mode: 'items', in: ['me'], items: [{ id: 'i', name: 'Wine', amt: 500, in: ['p'] }] } } }))
     s = applyOp(s, env({ t: 'personDel', id: 'p' }))
     expect(s.people.map(p => p.id)).toEqual(['p'])
+  })
+})
+
+describe('balances after a change', () => {
+  it('reflect an expense added right after the screen read them', () => {
+    sharedGroup()
+    expect(groupBalances(findGroup(getState(), 'g1')!)).toEqual({ me: 4800, j: -4800 })
+    saveExpense('g1', { ...exp('taxi', 2000), paid: { j: 2000 } }, false)
+    const g = findGroup(getState(), 'g1')!
+    expect(groupBalances(g)).toEqual({ me: 3800, j: -3800 })
+    expect(groupPlan(g)).toEqual([{ from: 'j', to: 'me', amt: 3800 }])
+  })
+  it('reflect a deleted expense', () => {
+    sharedGroup()
+    deleteExpense('g1', 'pizza')
+    expect(groupBalances(findGroup(getState(), 'g1')!)).toEqual({ me: 0, j: 0 })
   })
 })

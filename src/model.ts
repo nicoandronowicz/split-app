@@ -70,6 +70,9 @@ export function update(fn: (s: State) => void): string {
   const snap = JSON.stringify(state)
   const next = JSON.parse(snap) as State
   fn(next)
+  // fn may have read balances mid-change (notePlan does, before it adds or removes an expense),
+  // which would cache numbers for a group that then changed. Drop those so screens recompute.
+  for (const g of next.groups) { balMemo.delete(g); planMemo.delete(g) }
   state = next
   persist(); emit()
   return snap
